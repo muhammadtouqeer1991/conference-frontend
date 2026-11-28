@@ -1,0 +1,82 @@
+.admin-shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; background: var(--paper); }
+.admin-navigation { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; background: white; border-right: 1px solid var(--line); padding: 24px 16px; }
+.admin-nav-brand { display: flex; align-items: center; gap: 10px; padding: 0 12px 24px; font-size: 20px; font-weight: 700; color: var(--navy); }
+.admin-navigation nav { display: grid; gap: 4px; }
+.admin-nav-section summary { padding: 12px; cursor: pointer; font-size: 12px; font-weight: 700; color: var(--muted); }
+.admin-nav-section a { margin-left: 6px; }
+.pass-print-sheet { display: none; }
+.admin-navigation nav a { display: flex; align-items: center; gap: 10px; padding: 11px 12px; color: var(--ink); font-size: 14px; border-radius: 8px; }
+.admin-navigation nav a svg { width: 18px; color: var(--muted); }
+.admin-navigation nav a:hover { background: var(--paper); }
+.admin-navigation nav a[aria-current="page"] { color: var(--teal-dark); background: #e9f5f5; font-weight: 700; }
+.admin-navigation nav a[aria-current="page"] svg { color: var(--teal); }
+.admin-flow-guide { margin: 24px 8px 0; padding-top: 20px; border-top: 1px solid var(--line); }
+.admin-flow-guide h2 { font-size: 15px; line-height: 1.5; }
+.admin-flow-guide ol { padding-left: 20px; margin: 12px 0 0; }
+.admin-flow-guide li { color: #536776; font-size: 13px; line-height: 1.65; margin: 10px 0; }
+.admin-main { min-width: 0; }
+.admin-main .workspace-header { background: white; border-bottom: 1px solid var(--line); padding: 16px 28px; }
+.admin-main .workspace-content { max-width: 1240px; padding: 30px 28px; }
+.admin-main h1 { font-size: clamp(25px, 3vw, 32px); letter-spacing: -0.6px; }
+.admin-main h2 { font-size: 21px; }
+.admin-main h3 { font-size: 18px; }
+.admin-main .account-panel { box-shadow: none; border-color: #dce6eb; border-radius: 12px; }
+.admin-main form .form-label { color: var(--ink); font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.admin-main .form-control, .admin-main .form-select { min-height: 44px; border-color: #c8d6dd; border-radius: 8px; }
+.admin-main .form-control:focus, .admin-main .form-select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px #137b861a; }
+.admin-main .form-control[aria-invalid="true"] { border-color: #b02a37; }
+.admin-main small.text-secondary { display: block; margin-top: 6px; line-height: 1.55; }
+.admin-main .table th { background: #f0f5f7; color: #536776; font-size: 12px; letter-spacing: 0.3px; padding: 14px 16px; }
+.admin-main .table td { padding: 16px; }
+.admin-main .table-responsive { max-width: 100%; }
+.admin-main .btn { min-height: 40px; border-radius: 8px; }
+.admin-main .btn-sm { min-height: 34px; }
+.admin-main .role-workspace-hero { background: var(--navy); }
+.event-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; list-style: none; padding: 0; margin: 24px 0; }
+.event-steps li { display: flex; align-items: center; gap: 8px; padding: 12px 0; border-bottom: 2px solid var(--line); color: #536776; font-size: 13px; }
+.event-steps li span { display: grid; place-items: center; width: 25px; height: 25px; flex-shrink: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 50%; }
+.event-steps li[aria-current="step"] { border-color: var(--teal); color: var(--teal-dark); font-weight: 700; }
+.event-steps li[aria-current="step"] span { background: var(--teal); color: white; border-color: var(--teal); }
+.event-setup-form fieldset { min-width: 0; }
+.form-flow-note { background: #f0f7f8; padding: 14px 16px; border-radius: 8px; color: #425e6c; font-size: 14px; line-height: 1.65; margin-bottom: 0; }
+.event-form-actions { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 20px; margin-top: 24px; }
+.event-review { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+.event-review dt { font-size: 13px; color: #536776; font-weight: 500; }
+.event-review dd { margin: 5px 0 0; color: var(--ink); font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; }
+.event-review-wide { grid-column: 1 / -1; }
+.admin-form-section { grid-column: 1 / -1; width: 100%; margin-top: 8px; }
+.admin-form-section h3 { font-size: 16px; margin: 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.admin-form-section p { color: #536776; font-size: 13px; margin: 6px 0 0; }
+.speaker-picker { min-width: 0; }
+.speaker-choice { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.speaker-choice .form-check-input { margin: 0; flex-shrink: 0; }
+.speaker-choice:has(input:checked) { background: #e9f5f5; border-color: var(--teal); }
+@media (max-width: 991.98px) {
+  .admin-shell { grid-template-columns: minmax(0, 1fr); }
+  .admin-navigation { position: static; height: auto; padding: 14px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .admin-nav-brand { padding: 0 0 12px; }
+  .admin-navigation nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 4px; }
+  .admin-nav-section { min-width: 0; }
+  .admin-navigation nav a { white-space: normal; }
+  .admin-flow-guide { margin: 12px 0 0; padding-top: 12px; }
+  .admin-flow-guide ol { margin: 0; }
+  .admin-flow-guide li { margin: 5px 0; }
+}
+@media (max-width: 575.98px) {
+  .admin-main .workspace-content { padding: 22px 16px; }
+  .admin-main .workspace-header { padding: 14px 16px; }
+  .admin-main .account-panel { padding: 20px; }
+  .event-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .event-review { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .event-form-actions { flex-wrap: wrap; }
+}
+@media print {
+  .admin-shell { display: block; }
+  .admin-navigation { display: none; }
+  .pass-screen { display: none !important; }
+  .pass-print-sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12mm; }
+  .pass-print-badge { break-inside: avoid; text-align: center; border: 1px solid #333; padding: 8mm; color: black; background: white; }
+  .pass-print-badge h2 { font-size: 16px; }
+  .pass-print-badge h3 { font-size: 20px; }
+  .pass-print-badge p { font-size: 11px; overflow-wrap: anywhere; }
+}

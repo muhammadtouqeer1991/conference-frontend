@@ -1,0 +1,13 @@
+@media print {
+  .onsite-counter-page .workspace-header,
+  .onsite-counter-page .workspace-content > :not(.onsite-receipt),
+  .onsite-counter-page .onsite-receipt-print {
+    display: none !important;
+  }
+
+  .onsite-counter-page .onsite-receipt {
+    border: 0;
+    margin: 0 !important;
+    break-inside: avoid;
+  }
+}

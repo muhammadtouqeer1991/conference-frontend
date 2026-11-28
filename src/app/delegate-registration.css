@@ -1,0 +1,70 @@
+.delegate-registration { min-height: 100vh; background: #f5f3f0; --ink: #202020; --muted: #69615b; }
+.delegate-registration-main { max-width: 1240px; padding-top: 30px; padding-bottom: 50px; }
+.delegate-back-link { display: inline-flex; align-items: center; gap: 9px; color: #69615b; font-size: 12px; margin-bottom: 26px; text-decoration: none; }
+.delegate-back-link:hover { color: #a94000; }
+.delegate-registration-layout { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr); gap: 28px; align-items: start; }
+.delegate-registration-summary { background: #1c1c1b; color: #f7f3ed; border-radius: 12px; padding: 32px 28px; position: sticky; top: 24px; overflow-wrap: anywhere; }
+.delegate-registration .eyebrow { font-size: 10px; letter-spacing: 1.8px; color: #a94000; }
+.delegate-registration-summary .eyebrow { color: #ffad76; }
+.delegate-organizer { color: #ffbd8d !important; margin: 12px 0 -5px; }
+.delegate-registration-summary h2 { color: #f7f3ed; font-size: 27px; font-weight: 750; line-height: 1.35; letter-spacing: -.7px; margin: 20px 0; }
+.delegate-registration-summary p { font-size: 12px; line-height: 1.8; color: #c4bfb9; }
+.delegate-event-date { display: flex; align-items: start; gap: 10px; margin-bottom: 2px; }
+.delegate-event-date svg { flex-shrink: 0; margin-top: 4px; color: #ffad76; }
+.delegate-event-timezone { padding-left: 23px; font-size: 10px !important; color: #a7a19a !important; }
+.delegate-registration-window { border-top: 1px solid #ffffff20; margin-top: 25px; padding-top: 22px; }
+.delegate-registration-window h3 { font-size: 12px; font-weight: 650; margin-bottom: 16px; }
+.delegate-registration-window p { font-size: 10px; color: #aaa39c; margin-bottom: 14px; }
+.delegate-registration-window strong { display: block; font-size: 12px; color: #e2dcd5; font-weight: 500; }
+.delegate-registration-journey { list-style: none; padding: 0; margin: 30px 0; display: grid; gap: 24px; }
+.delegate-registration-journey li { display: flex; gap: 13px; align-items: start; }
+.delegate-registration-journey li > span { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border: 1px solid #ffffff25; border-radius: 7px; font-size: 10px; color: #bdb5ac; }
+.delegate-registration-journey li[aria-current="step"] > span { background: #ff7518; border-color: #ff7518; color: #161616; }
+.delegate-registration-journey strong { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; }
+.delegate-registration-journey small { display: block; font-size: 11px; color: #aaa39c; line-height: 1.7; }
+.delegate-registration-summary .delegate-privacy-note { font-size: 10px; border-top: 1px solid #ffffff20; padding-top: 22px; margin-bottom: 0; }
+.delegate-privacy-note svg { margin-right: 5px; color: #ffad76; }
+.delegate-registration-card { background: white; border: 1px solid #e3ddd6; border-radius: 12px; padding: 34px; min-width: 0; overflow-wrap: anywhere; }
+.delegate-registration-card h1 { font-size: clamp(24px, 3vw, 32px); font-weight: 800; letter-spacing: -.8px; margin: 12px 0; line-height: 1.25; }
+.delegate-registration-card h2 { font-size: 19px; font-weight: 700; }
+.delegate-registration-intro, .delegate-signin p, .delegate-registration-success p { font-size: 13px; line-height: 1.8; color: #69615b; }
+.delegate-registration-intro { margin-bottom: 28px; }
+.delegate-registration .btn { border-radius: 6px; padding: 12px 18px; font-size: 12px; }
+.delegate-registration .btn-outline-secondary { border-color: #d9d0c8; color: #575049; }
+.delegate-signin .btn { margin: 8px 8px 0 0; }
+.delegate-fields, .delegate-registration-identity > fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.delegate-fields label, .delegate-registration-identity label { min-width: 0; font-size: 12px; line-height: 1.7; color: #3c3731; }
+.delegate-fields label > span { font-size: 10px; color: #77716a; }
+.delegate-field-wide, .delegate-field-note, .delegate-category-price, .delegate-registration-identity legend, .delegate-registration-identity fieldset > p { grid-column: 1 / -1; }
+.delegate-registration .form-control, .delegate-registration .form-select { margin-top: 7px; border: 1px solid #dcd5cc; border-radius: 6px; font-size: 13px; padding: 11px 12px; }
+.delegate-registration .form-control:focus, .delegate-registration .form-select:focus { border-color: #a94000; box-shadow: 0 0 0 .2rem #ff751825; }
+.delegate-registration .form-control[readonly] { background: #f8f6f3; color: #77716a; }
+.delegate-field-note { font-size: 10px; color: #77716a; margin: -10px 0 0; line-height: 1.7; }
+.delegate-category-price { background: #fff8f1; border: 1px solid #ead8c7; border-radius: 7px; padding: 16px; }
+.delegate-category-price p { font-size: 11px; line-height: 1.8; color: #69615b; }
+.delegate-registration-identity { border-top: 1px solid #ebe4dc; margin-top: 28px; padding-top: 24px; }
+.delegate-registration-identity legend { font-size: 14px; font-weight: 700; margin-bottom: 16px; }
+.delegate-registration-identity label { margin-bottom: 0 !important; }
+.delegate-registration-identity fieldset > p { font-size: 10px; line-height: 1.8; margin-bottom: 0; }
+.delegate-consent { display: flex; align-items: start; gap: 10px; font-size: 12px; line-height: 1.8; margin: 24px 0 12px; }
+.delegate-consent input { accent-color: #a94000; margin-top: 5px; flex-shrink: 0; }
+.delegate-payment-note, .delegate-group-link { font-size: 10px; color: #77716a; line-height: 1.8; }
+.delegate-submit { display: inline-flex; align-items: center; justify-content: center; gap: 14px; width: 100%; margin-top: 8px; }
+.delegate-group-link { border-top: 1px solid #ebe4dc; padding-top: 22px; margin: 26px 0 0; }
+.delegate-group-link a { color: #a94000; }
+.delegate-reference { font-size: 17px !important; font-weight: 700; color: #26231f !important; overflow-wrap: anywhere; }
+.delegate-registration-footer { text-align: center; font-size: 10px; color: #77716a; padding-bottom: 28px; }
+@media (max-width: 991.98px) {
+  .delegate-registration-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .delegate-registration-summary { position: static; }
+  .delegate-registration-journey { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .delegate-registration-journey li { flex-direction: column; }
+}
+@media (max-width: 575.98px) {
+  .delegate-registration-main { padding-top: 22px; }
+  .delegate-registration-summary, .delegate-registration-card { padding: 24px 20px; }
+  .delegate-registration-summary h2 { font-size: 24px; }
+  .delegate-fields, .delegate-registration-identity > fieldset { grid-template-columns: minmax(0, 1fr); gap: 17px; }
+  .delegate-registration-journey { grid-template-columns: minmax(0, 1fr); gap: 18px; margin: 24px 0; }
+  .delegate-registration-journey li { flex-direction: row; }
+}

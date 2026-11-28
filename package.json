@@ -1,0 +1,27 @@
+{
+  "name": "frontend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test:workspace": "node --test src/services/workspace.test.js src/services/event-setup.test.js src/services/admin-scope-selection.test.js src/services/gate-selection.test.js src/services/session-selection.test.js src/services/client-planning-input.test.js src/services/registration-group-input.test.js src/services/scientific-file-input.test.js src/services/certificate-input.test.js src/services/catering-input.test.js src/services/corporate-import-input.test.js src/services/money.test.js src/services/area-access-input.test.js src/services/exhibition-input.test.js src/services/faculty-logistics-input.test.js src/services/registration-pricing-input.test.js src/services/registration-availability.test.js src/services/registration-progress.test.js src/services/publication-input.test.js"
+  },
+  "dependencies": {
+    "@fortawesome/fontawesome-svg-core": "^7.3.1",
+    "@fortawesome/free-solid-svg-icons": "^7.3.1",
+    "@fortawesome/react-fontawesome": "^3.5.0",
+    "axios": "^1.21.0",
+    "bootstrap": "^5.3.8",
+    "next": "16.4.6",
+    "qrcode.react": "^4.2.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6"
+  }
+}
