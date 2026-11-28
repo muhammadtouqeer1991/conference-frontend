@@ -10,6 +10,27 @@ export const api = axios.create({
   withXSRFToken: true,
 });
 
+function readCookie(name) {
+  const prefix = `${encodeURIComponent(name)}=`;
+  const cookie = document.cookie
+    .split(";")
+    .map((item) => item.trim())
+    .find((item) => item.startsWith(prefix));
+
+  return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : null;
+}
+
+api.interceptors.request.use((config) => {
+  if (config.withCredentials !== false) {
+    const xsrfToken = readCookie("XSRF-TOKEN");
+    if (xsrfToken) {
+      config.headers["X-XSRF-TOKEN"] = xsrfToken;
+    }
+  }
+
+  return config;
+});
+
 export async function initializeCsrfCookie() {
   await axios.get(`${backendOrigin}/sanctum/csrf-cookie`, {
     withCredentials: true,
