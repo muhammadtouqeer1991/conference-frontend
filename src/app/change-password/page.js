@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import EventAuthLayout from "@/components/EventAuthLayout";
-import { api, initializeCsrfCookie } from "@/services/api";
+import { api } from "@/services/api";
 import { getApiError } from "@/services/auth";
 
 export default function ChangePasswordPage() {
@@ -14,7 +14,6 @@ export default function ChangePasswordPage() {
   async function submit(event) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
-      await initializeCsrfCookie();
       const response = await api.put("/auth/password", values);
       setValues({ current_password: "", password: "", password_confirmation: "" });
       setNotice(response.data.message);

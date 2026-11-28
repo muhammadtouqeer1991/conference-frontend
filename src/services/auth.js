@@ -1,27 +1,40 @@
-import { api, initializeCsrfCookie } from "./api";
+import { api } from "./api";
+
+const accessTokenKey = "event_access_token";
+
+function storeAccessToken(result) {
+  if (result.access_token) {
+    window.localStorage.setItem(accessTokenKey, result.access_token);
+  }
+}
+
+function clearAccessToken() {
+  window.localStorage.removeItem(accessTokenKey);
+}
 
 export async function signIn(credentials) {
-  await initializeCsrfCookie();
   const response = await api.post("/auth/login", credentials);
+  storeAccessToken(response.data);
   window.dispatchEvent(new CustomEvent("event-auth-changed", { detail: { user: response.data.two_factor_required ? null : response.data.data } }));
   return response.data;
 }
 
 export async function verifyTwoFactor(code) {
   const response = await api.post("/auth/two-factor/verify", { code });
+  storeAccessToken(response.data);
   window.dispatchEvent(new CustomEvent("event-auth-changed", { detail: { user: response.data.data } }));
   return response.data.data;
 }
 
 export async function register(details) {
-  await initializeCsrfCookie();
   const response = await api.post("/auth/register", details);
+  storeAccessToken(response.data);
   return response.data.data;
 }
 
 export async function signOut() {
-  await initializeCsrfCookie();
   const response = await api.post("/auth/logout");
+  clearAccessToken();
   window.dispatchEvent(new CustomEvent("event-auth-changed", { detail: { user: null } }));
   return response;
 }

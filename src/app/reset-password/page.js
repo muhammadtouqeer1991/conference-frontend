@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { api, initializeCsrfCookie } from "@/services/api";
+import { api } from "@/services/api";
 import { getApiError } from "@/services/auth";
 import AppIcon from "@/components/AppIcon";
 
@@ -26,7 +26,6 @@ function ResetPasswordForm() {
     setIsSubmitting(true);
 
     try {
-      await initializeCsrfCookie();
       const response = await api.post("/auth/reset-password", values);
       setMessage(response.data.message);
     } catch (requestError) {

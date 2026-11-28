@@ -6,26 +6,15 @@ const backendOrigin = new URL(apiUrl).origin;
 export const api = axios.create({
   baseURL: apiUrl.replace(/\/+$/, ""),
   headers: { Accept: "application/json" },
-  withCredentials: true,
-  withXSRFToken: true,
+  withCredentials: false,
 });
 
-function readCookie(name) {
-  const prefix = `${encodeURIComponent(name)}=`;
-  const cookie = document.cookie
-    .split(";")
-    .map((item) => item.trim())
-    .find((item) => item.startsWith(prefix));
-
-  return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : null;
-}
-
 api.interceptors.request.use((config) => {
-  if (config.withCredentials !== false) {
-    const xsrfToken = readCookie("XSRF-TOKEN");
-    if (xsrfToken) {
-      config.headers["X-XSRF-TOKEN"] = xsrfToken;
-    }
+  const token = typeof window !== "undefined"
+    ? window.localStorage.getItem("event_access_token")
+    : null;
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
   }
 
   return config;

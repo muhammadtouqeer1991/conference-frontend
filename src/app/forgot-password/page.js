@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { api, initializeCsrfCookie } from "@/services/api";
+import { api } from "@/services/api";
 import { getApiError } from "@/services/auth";
 import AppIcon from "@/components/AppIcon";
 
@@ -19,7 +19,6 @@ export default function ForgotPasswordPage() {
     setIsSubmitting(true);
 
     try {
-      await initializeCsrfCookie();
       const response = await api.post("/auth/forgot-password", { email });
       setMessage(response.data.message);
     } catch (requestError) {
