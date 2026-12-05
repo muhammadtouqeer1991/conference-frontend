@@ -1,4 +1,8 @@
 .planning-form fieldset { min-width: 0; }
+.company-fixed-selection { display: flex; align-items: center; gap: 10px; min-height: 42px; margin-top: 8px; padding: 9px 12px; border: 1px solid #e2e4e8; border-radius: 7px; background: #f7f8fa; color: #30343d; }
+.company-fixed-selection svg { width: 15px; color: #a94a14; }
+.company-fixed-selection strong { font-size: 13px; }
+.company-fixed-selection small { margin-left: auto; color: #8a909a; font-size: 10px; }
 .planning-form .planning-step-indicator { color: #a94000; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
 .planning-budget-control { border: 1px solid var(--line); background: var(--paper); padding: 20px; border-radius: 8px; margin-top: 6px; }
 .planning-budget-values { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; font-size: 12px; }
@@ -40,9 +44,57 @@
 .planning-request-row[aria-pressed="true"] { background: var(--paper); border-color: var(--teal); }
 .planning-request-row span { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .planning-request-row strong { overflow-wrap: anywhere; }
+.requests-page-heading { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin: 4px 0 20px; }
+.requests-page-heading h1 { margin: 7px 0 5px; font-size: clamp(25px, 3vw, 34px); letter-spacing: -.8px; }
+.requests-page-heading p:last-child { margin: 0; color: #7b8089; font-size: 12px; }
+.request-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.request-summary-grid article { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px solid #e7e8ec; border-radius: 11px; background: #fff; }
+.request-summary-grid article > span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; background: #fff0e5; color: #a94a14; }
+.request-summary-grid article div { display: grid; gap: 2px; }
+.request-summary-grid small { color: #858b94; font-size: 10px; }
+.request-summary-grid strong { font-size: 24px; line-height: 1.1; }
+.planning-request-row { position: relative; overflow: hidden; }
+.planning-request-row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: transparent; }
+.planning-request-row[aria-pressed="true"]::before { background: #ff7518; }
+.request-detail-card { margin-top: 20px; border-radius: 12px; }
+.request-detail-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.request-detail-header h2 { margin: 8px 0 5px; }
+.request-detail-header p { margin: 0; color: #7d828b; font-size: 12px; }
+.request-status { display: inline-flex; padding: 4px 9px; border-radius: 999px; background: #f0f2f5; color: #606671; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+.request-status.status-quoted, .request-status.status-reviewing { background: #eef4ff; color: #3f5f9c; }
+.request-status.status-accepted, .request-status.status-planned { background: #eaf6ee; color: #39744c; }
+.request-status.status-declined { background: #fcecee; color: #a34a55; }
+.request-detail-budget { display: grid; min-width: 150px; text-align: right; }
+.request-detail-budget small, .request-detail-budget span { color: #888e97; font-size: 10px; }
+.request-detail-budget strong { margin: 3px 0; font-size: 20px; }
+.request-progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 22px 0; padding: 16px; border: 1px solid #e8e9ed; border-radius: 10px; background: #fafbfc; }
+.request-progress div { display: flex; align-items: center; gap: 8px; color: #9a9fa7; }
+.request-progress span { width: 24px; height: 24px; display: grid; place-items: center; flex-shrink: 0; border-radius: 50%; background: #e8eaee; font-size: 10px; font-weight: 800; }
+.request-progress small { font-size: 10px; }
+.request-progress .complete { color: #3e454f; }
+.request-progress .complete span { background: #e6f4ea; color: #39744c; }
+.latest-quote-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid #e8e9ed; border-radius: 10px; background: #e8e9ed; }
+.latest-quote-summary > div { display: grid; gap: 3px; padding: 14px; background: #fff; }
+.latest-quote-summary small, .latest-quote-summary span { color: #888e97; font-size: 10px; }
+.latest-quote-summary strong { font-size: 16px; }
+.request-event-link { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.request-event-link a { margin-left: auto; }
+.request-brief-details { margin-top: 18px; border: 1px solid #e8e9ed; border-radius: 10px; }
+.request-brief-details summary { cursor: pointer; padding: 13px 15px; color: #4e545e; font-size: 12px; font-weight: 700; }
+.request-brief-details > div { padding: 0 15px 15px; }
+.planning-response-panel { margin-top: 20px; padding: 18px; border: 1px solid #ffd7ba; border-radius: 12px; background: #fffaf7; }
+.planning-response-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.planning-response-heading > span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; background: #fff0e5; color: #a94a14; }
+.planning-response-heading h3 { margin: 0; font-size: 16px; }
+.planning-response-heading p { margin: 3px 0 0; color: #858b94; font-size: 10px; }
 .planning-quote-editor { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 20px; }
 .planning-quote-line { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; margin-bottom: 12px; align-items: end; }
 @media (max-width: 575.98px) {
   .planning-service-grid, .planning-summary { grid-template-columns: minmax(0, 1fr); }
   .planning-quote-line { grid-template-columns: minmax(0, 1fr); border-bottom: 1px solid var(--line); padding-bottom: 15px; }
+  .requests-page-heading, .request-detail-header { align-items: stretch; flex-direction: column; }
+  .request-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .request-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .latest-quote-summary { grid-template-columns: minmax(0, 1fr); }
+  .request-detail-budget { text-align: left; }
 }

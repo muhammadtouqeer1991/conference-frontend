@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { getApiError } from "@/services/auth";
 import { getOrganizations } from "@/services/conferences";
 import useEventSession from "@/services/use-event-session";
+import AppIcon from "@/components/AppIcon";
 import { eventServices, getEventTypes, MAX_CLIENT_BUDGET, budgetRange, formatBudgetMoney, budgetStops, BUDGET_SLIDER_MAX, budgetToPosition, positionToBudget, participantLabels, briefOptions, requirementsFromForm } from "@/services/client-planning";
 
 export const initialEventRequestForm = {
@@ -124,7 +125,13 @@ export default function EventRequestForm({ form, setForm, saving, onSubmit, onCa
     onSubmit(form);
   }
   const companyAdmin = Boolean(user?.organizations?.some((organization) => organization.role === "conference-organizer"));
-  const linkedOrganizations = companyAdmin ? organizations.filter((organization) => organization.status === "active") : [];
+  const superAdmin = Boolean(user?.roles?.includes("super-admin"));
+  const linkedOrganizations = companyAdmin || superAdmin ? organizations.filter((organization) => organization.status === "active") : [];
+  const fixedOrganization = companyAdmin && linkedOrganizations.length === 1 ? linkedOrganizations[0] : null;
+  useEffect(() => {
+    if (!fixedOrganization || (form.organization_id === fixedOrganization.id && form.organization_name === fixedOrganization.name)) return;
+    setForm((current) => ({ ...current, organization_id: fixedOrganization.id, organization_name: fixedOrganization.name }));
+  }, [fixedOrganization, form.organization_id, form.organization_name, setForm]);
   return <form className="account-panel d-block planning-form mb-4" onSubmit={submit}>
     <p className="planning-step-indicator">Step {step + 1} of 3</p>
     <h2 ref={stepHeading} tabIndex={-1}>{["Event details", "Services & budget", "Review & send"][step]}</h2>
@@ -136,7 +143,7 @@ export default function EventRequestForm({ form, setForm, saving, onSubmit, onCa
     <fieldset disabled={saving}><legend className="visually-hidden">Event request step {step + 1}</legend>
       {step === 0 && <div className="row g-3">
         <label className="col-md-6">Event name<input className="form-control mt-2" required maxLength={200} value={form.title} onChange={(event) => update("title", event.target.value)} /></label>
-        {companyAdmin && organizationsLoading ? <div className="col-md-6"><p role="status" className="mb-0">Loading your companies...</p></div> : companyAdmin && organizationsError ? <div className="col-md-6"><p role="alert" className="alert alert-danger">Companies could not be loaded: {organizationsError}</p><button type="button" className="btn btn-outline-secondary" onClick={() => { setOrganizationsLoading(true); setOrganizationsError(""); setOrganizationsAttempt((value) => value + 1); }}>Retry companies</button></div> : linkedOrganizations.length ? <label className="col-md-6">Submitting company<select className="form-select mt-2" required value={form.organization_id} onChange={(event) => {
+        {(companyAdmin || superAdmin) && organizationsLoading ? <div className="col-md-6"><p role="status" className="mb-0">Loading companies...</p></div> : (companyAdmin || superAdmin) && organizationsError ? <div className="col-md-6"><p role="alert" className="alert alert-danger">Companies could not be loaded: {organizationsError}</p><button type="button" className="btn btn-outline-secondary" onClick={() => { setOrganizationsLoading(true); setOrganizationsError(""); setOrganizationsAttempt((value) => value + 1); }}>Retry companies</button></div> : fixedOrganization ? <div className="col-md-6"><span className="form-label">Company</span><div className="company-fixed-selection"><AppIcon name="building" /><strong>{fixedOrganization.name}</strong><small>Selected from your login</small></div></div> : linkedOrganizations.length ? <label className="col-md-6">Submitting company<select className="form-select mt-2" required value={form.organization_id} onChange={(event) => {
           const organization = linkedOrganizations.find((item) => item.id === event.target.value);
           setForm({ ...form, organization_id: event.target.value, organization_name: organization?.name || "" });
         }}><option value="">Choose your company</option>{linkedOrganizations.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}</select></label> : companyAdmin ? <div className="col-md-6"><p className="alert alert-info mb-0">You are not assigned to an active company. Ask Super Admin to assign an event team before submitting.</p></div> : <label className="col-md-6">Your company / institution<input className="form-control mt-2" required maxLength={180} value={form.organization_name} onChange={(event) => update("organization_name", event.target.value)} /></label>}

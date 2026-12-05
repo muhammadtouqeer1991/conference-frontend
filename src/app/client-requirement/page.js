@@ -20,7 +20,12 @@ export default function ClientRequirementPage() {
   const [submitted, setSubmitted] = useState(null);
   const [formKey, setFormKey] = useState(0);
   const [form, setForm] = useState(initialEventRequestForm);
-  const hasUnsavedChanges = !submitted && JSON.stringify(form) !== JSON.stringify(initialEventRequestForm);
+  const formWithoutCompany = (value) => {
+    const { organization_id, organization_name, ...rest } = value;
+    return rest;
+  };
+  const hasUnsavedChanges = !submitted
+    && JSON.stringify(formWithoutCompany(form)) !== JSON.stringify(formWithoutCompany(initialEventRequestForm));
 
   async function logout() {
     if (saving || (hasUnsavedChanges && !window.confirm("Sign out and discard any unsent requirements?"))) return;
