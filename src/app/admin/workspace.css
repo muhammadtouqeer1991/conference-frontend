@@ -267,8 +267,35 @@
 .company-mini-bar i { display: block; height: 100%; background: #ff7518; }
 .company-mini-bar strong { color: #26231f; text-align: right; }
 .venue-setup-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-.venue-setup-tabs a { padding: 12px 16px; border: 1px solid #ddd6cf; background: white; color: #69615b; font-size: 12px; font-weight: 650; text-decoration: none; }
-.venue-setup-tabs a[aria-current="page"] { border-color: #ff7518; background: #fff1e7; color: #8d430e; }
+.venue-setup-tabs a { display: flex; align-items: center; gap: 9px; min-width: 180px; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; background: white; color: #626774; font-size: 12px; font-weight: 650; text-decoration: none; }
+.venue-setup-tabs a span { display: grid; gap: 2px; }
+.venue-setup-tabs a small { color: #969aa4; font-size: 9px; font-weight: 500; }
+.venue-setup-tabs a[aria-current="page"] { border-color: #ffc99f; background: #fff8f2; color: #9a4511; }
+.setup-page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin: 4px 0 18px; }
+.setup-page-heading h1 { margin: 6px 0 4px; font-size: 30px; letter-spacing: -.8px; }
+.setup-page-heading p:last-child { margin: 0; color: #7d828b; font-size: 12px; }
+.setup-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.setup-summary-grid article { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid #e7e9ed; border-radius: 10px; background: #fff; }
+.setup-summary-grid article > span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; background: #fff0e5; color: #a94a14; }
+.setup-summary-grid article div { display: grid; gap: 2px; }
+.setup-summary-grid small { color: #858b94; font-size: 9px; }
+.setup-summary-grid strong { font-size: 20px; }
+.setup-resource-form { margin: 18px 0; padding: 16px; border: 1px solid #e7e9ed; border-radius: 10px; background: #fafbfc; }
+.setup-resource-form-heading { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; }
+.setup-resource-form-heading span { color: #a94a14; font-size: 9px; font-weight: 800; letter-spacing: .8px; }
+.setup-resource-form-heading h3 { margin: 0; font-size: 16px; }
+.setup-resource-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.setup-resource-form-actions { display: flex; gap: 8px; margin-top: 12px; }
+.setup-resource-list { display: grid; gap: 8px; }
+.setup-resource-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e7e9ed; border-radius: 9px; background: #fff; }
+.setup-resource-icon { width: 34px; height: 34px; display: grid; place-items: center; flex-shrink: 0; border-radius: 8px; background: #f1f3f5; color: #626774; }
+.setup-resource-copy { min-width: 0; flex: 1; }
+.setup-resource-copy strong { display: block; font-size: 12px; }
+.setup-resource-copy p { margin: 3px 0 0; color: #858b94; font-size: 10px; }
+.setup-resource-actions { display: flex; gap: 6px; }
+.setup-empty-state { padding: 20px; border: 1px dashed #dfe2e7; border-radius: 9px; background: #fafbfc; text-align: center; }
+.setup-empty-state strong { display: block; }
+.setup-empty-state p { margin: 5px 0 0; color: #858b94; font-size: 11px; }
 .venue-setup-workspace { display: grid; gap: 18px; }
 .venue-setup-panel { position: relative; overflow: hidden; }
 .venue-setup-panel .eyebrow { display: block; margin-bottom: 8px; padding-right: 45px; }
@@ -293,6 +320,10 @@
 .company-admin-action h2 { margin-bottom: 6px; }
 .company-admin-action p { margin-bottom: 0; line-height: 1.7; }
 @media (max-width: 575.98px) {
+  .setup-page-heading { align-items: stretch; flex-direction: column; }
+  .setup-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .setup-resource-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .setup-resource-row { align-items: flex-start; flex-wrap: wrap; }
   .event-page-heading { align-items: stretch; flex-direction: column; }
   .event-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .company-workflow-grid { grid-template-columns: minmax(0, 1fr); }

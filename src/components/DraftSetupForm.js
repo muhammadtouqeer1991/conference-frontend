@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { localDateInput } from "@/services/client-planning-input";
 import { draftSetupPayload, validateEventStep } from "@/services/event-setup";
 
@@ -40,7 +41,7 @@ export default function DraftSetupForm({ conference, venues, saving, error, onSa
             {conference.venue && !venues.some((venue) => venue.id === conference.venue.id) && <option value={conference.venue.id}>{conference.venue.name} (current)</option>}
             {venues.map((venue) => <option key={venue.id} value={venue.id}>{venue.name}</option>)}
           </select>
-          <small className="text-secondary">Use Add venue above if it is not listed.</small>
+          <small className="text-secondary">Need a new venue? <Link href="/admin/setup">Open venue setup</Link>.</small>
         </label>
         {["registration_opens_at", "registration_closes_at"].map((field) => <label className="col-md-4" key={field}>
           {field === "registration_opens_at" ? "Registration opens (optional)" : "Registration closes (optional)"}

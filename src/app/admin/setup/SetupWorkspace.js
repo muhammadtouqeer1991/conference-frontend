@@ -5,34 +5,38 @@ import { useEffect, useState } from "react";
 import AdminEventScope, { useAdminEventScope } from "@/components/AdminEventScope";
 import { getApiError } from "@/services/auth";
 import { archiveRecord, eventPath, getAllRecords, saveRecord, teamPath } from "@/services/admin-events";
+import AppIcon from "@/components/AppIcon";
 
 const emptyCategory = { name: "", description: "", is_active: true };
-const emptyVenue = { name: "", city: "", country: "", address_line: "", timezone: "UTC", status: "active" };
+const emptyVenue = { name: "", city: "", region: "", country: "", address_line: "", timezone: "UTC", status: "active" };
 const emptyHall = { name: "", capacity: "", description: "" };
 const emptyMember = { name: "", email: "", committee_name: "", position: "" };
 
 function ResourceForm({ title, fields, initial, selected, onSave, onCancel, saving }) {
   const [form, setForm] = useState(selected || initial);
-  return <form className="row g-3 mb-4" onSubmit={async (event) => {
+  return <form className="setup-resource-form" onSubmit={async (event) => {
     event.preventDefault();
     if (await onSave(form, selected?.id)) setForm(initial);
   }}>
-    <h3>{selected ? `Edit ${title}` : `Add ${title}`}</h3>
-    {fields.map(({ name, label, type = "text", required = false, maxLength, options }) => <label className="col-md-6" key={name}>
+    <div className="setup-resource-form-heading"><span>{selected ? "EDIT" : "ADD"}</span><h3>{title}</h3></div>
+    <div className="setup-resource-form-grid">
+    {fields.map(({ name, label, type = "text", required = false, maxLength, options }) => <label key={name}>
       <span className="form-label">{label}</span>
       {options ? <select className="form-select" value={String(form[name])} onChange={(event) => setForm({ ...form, [name]: event.target.value })}>
         {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
       </select> : <input className="form-control" type={type} required={required} maxLength={maxLength} min={type === "number" ? 1 : undefined} max={type === "number" ? 1000000 : undefined} value={form[name] ?? ""} onChange={(event) => setForm({ ...form, [name]: event.target.value })} />}
     </label>)}
-    <div className="d-flex gap-2"><button className="btn btn-primary" disabled={saving}>Save {title}</button>{selected && <button className="btn btn-outline-secondary" type="button" disabled={saving} onClick={onCancel}>Cancel edit</button>}</div>
+    </div>
+    <div className="setup-resource-form-actions"><button className="btn btn-primary" disabled={saving}>{saving ? "Saving..." : `Save ${title}`}</button>{selected && <button className="btn btn-outline-secondary" type="button" disabled={saving} onClick={onCancel}>Cancel</button>}</div>
   </form>;
 }
 
 function ResourceRows({ records, onEdit, onArchive, description, saving }) {
-  return records.length ? <ul className="list-group">{records.map((record) => <li key={record.id} className="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
-    <div><strong>{record.name}</strong><p className="text-secondary mb-0">{description(record)}</p></div>
-    <div className="d-flex gap-2"><button className="btn btn-sm btn-outline-secondary" disabled={saving} onClick={() => onEdit(record)}>Edit</button><button className="btn btn-sm btn-outline-danger" disabled={saving} onClick={() => onArchive(record)}>Archive</button></div>
-  </li>)}</ul> : <p className="text-secondary">No records yet. Add the first one using the form above.</p>;
+  return records.length ? <div className="setup-resource-list">{records.map((record) => <article key={record.id} className="setup-resource-row">
+    <div className="setup-resource-icon"><AppIcon name="building" /></div>
+    <div className="setup-resource-copy"><strong>{record.name}</strong><p>{description(record)}</p></div>
+    <div className="setup-resource-actions"><button className="btn btn-sm btn-outline-secondary" disabled={saving} onClick={() => onEdit(record)}>Edit</button><button className="btn btn-sm btn-outline-danger" disabled={saving} onClick={() => onArchive(record)}>Archive</button></div>
+  </article>)}</div> : <div className="setup-empty-state"><strong>No records yet</strong><p>Use the form above to add the first one.</p></div>;
 }
 
 export default function EventResourcesWorkspacePage({ initialSection = "venues" }) {
@@ -113,16 +117,22 @@ function EventResourcesWorkspace({ scope, initialSection }) {
   }
   return <main className="workspace-page">
     <section className="workspace-content container">
-      <div className="super-admin-page-heading flex-wrap"><div><p className="super-admin-breadcrumb">WORKSPACE <span>/</span> Venues & halls</p><h1>Venue & hall setup</h1><p>Create one venue, add its halls and then assign those halls to day-wise sessions in the event program.</p></div><Link className="btn btn-outline-secondary" href="/admin/program">Open event program</Link></div>
+      <div className="setup-page-heading"><div><p className="super-admin-breadcrumb">WORKSPACE <span>/</span> RESOURCES</p><h1>Venue & event setup</h1><p>Prepare the places and classifications used by your events.</p></div><Link className="btn btn-primary" href="/admin/program">Open event program</Link></div>
+      <div className="setup-summary-grid">
+        <article><span><AppIcon name="building" /></span><div><small>Venues</small><strong>{venues.length}</strong></div></article>
+        <article><span><AppIcon name="calendar-check" /></span><div><small>Categories</small><strong>{categories.length}</strong></div></article>
+        <article><span><AppIcon name="location-dot" /></span><div><small>Halls</small><strong>{halls.length}</strong></div></article>
+        <article><span><AppIcon name="user-doctor" /></span><div><small>Committee members</small><strong>{members.length}</strong></div></article>
+      </div>
       <AdminEventScope scope={scope} disabled={saving} />
       {error && <div role="alert" className="alert alert-danger">{error}</div>}
       {notice && <div role="status" className="alert alert-success">{notice}</div>}
       {scope.teamId && !scope.loading && !canManage && <div role="alert" className="alert alert-warning">You need Manage conferences permission for this team.</div>}
       {canManage && base && <>
         <nav className="venue-setup-tabs" aria-label="Setup sections">
-          <Link href="/admin/setup" aria-current={section === "venues" ? "page" : undefined}>Venues & halls</Link>
-          <Link href="/admin/setup?section=categories" aria-current={section === "categories" ? "page" : undefined}>Event categories</Link>
-          <Link href="/admin/setup?section=committees" aria-current={section === "committees" ? "page" : undefined}>Committees</Link>
+          <Link href="/admin/setup" aria-current={section === "venues" ? "page" : undefined}><AppIcon name="building" /><span><strong>Venues & halls</strong><small>Locations and rooms</small></span></Link>
+          <Link href="/admin/setup?section=categories" aria-current={section === "categories" ? "page" : undefined}><AppIcon name="calendar-days" /><span><strong>Event categories</strong><small>Classify events</small></span></Link>
+          <Link href="/admin/setup?section=committees" aria-current={section === "committees" ? "page" : undefined}><AppIcon name="user-doctor" /><span><strong>Committees</strong><small>Event team roles</small></span></Link>
         </nav>
         {section === "categories" && <section id="categories" className="account-panel d-block mb-4 venue-setup-panel"><span className="eyebrow">OPTIONAL EVENT CLASSIFICATION</span><h2>Event categories</h2><p className="text-secondary">Use categories to classify events, separate from venue and hall capacity.</p>
           {form("category", "category", [{ name: "name", label: "Category name", required: true, maxLength: 120 }, { name: "description", label: "Description", maxLength: 5000 }, { name: "is_active", label: "Availability", options: [["true", "Active"], ["false", "Inactive"]] }], emptyCategory)}
@@ -137,7 +147,8 @@ function EventResourcesWorkspace({ scope, initialSection }) {
               <summary>{editing.venue ? "Edit selected venue" : venues.length ? "Add another venue" : "Add first venue"}</summary>
               {form("venue", "venue", [
                 { name: "name", label: "Venue name", required: true, maxLength: 180 }, { name: "city", label: "City", required: true, maxLength: 100 },
-                { name: "country", label: "Country", required: true, maxLength: 100 }, { name: "address_line", label: "Address", maxLength: 255 },
+                { name: "region", label: "Province / state / region", maxLength: 100 }, { name: "country", label: "Country", required: true, maxLength: 100 },
+                { name: "address_line", label: "Address", maxLength: 255 },
                 { name: "timezone", label: "Timezone", required: true, maxLength: 64 },
                 { name: "status", label: "Availability", options: [["active", "Active"], ["inactive", "Inactive"]] },
               ], emptyVenue)}

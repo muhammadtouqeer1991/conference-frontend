@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { validateEventStep } from "@/services/event-setup";
 
 const steps = ["Event details", "Dates & location", "Registration", "Review & save"];
@@ -63,14 +64,14 @@ export default function EventSetupForm({ form, setForm, categories, venues, team
         <legend className="visually-hidden">{steps[step]}</legend>
         {step === 0 && <div className="row g-3">
           <div className="col-md-8"><label className="form-label" htmlFor="conferenceName">Event name (required)</label><input id="conferenceName" className="form-control" maxLength={200} value={form.name} onChange={(event) => update("name", event.target.value)} placeholder="e.g. Annual Medical Conference 2027" {...fieldProps("name")} />{feedback("name")}</div>
-          <div className="col-md-4"><label className="form-label" htmlFor="conferenceCategory">Event category (optional)</label><select id="conferenceCategory" className="form-select" value={form.category_id} onChange={(event) => update("category_id", event.target.value)}><option value="">No category yet</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div>
+          <div className="col-md-4"><label className="form-label" htmlFor="conferenceCategory">Event category (optional)</label><select id="conferenceCategory" className="form-select" value={form.category_id} onChange={(event) => update("category_id", event.target.value)}><option value="">No category yet</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select><small className="text-secondary">Manage categories in <Link href="/admin/setup">Venue & category setup</Link>.</small></div>
           <div className="col-12"><label className="form-label" htmlFor="conferenceDescription">About the event (optional)</label><textarea id="conferenceDescription" className="form-control" rows={4} maxLength={20000} value={form.description} onChange={(event) => update("description", event.target.value)} placeholder="What will attendees learn? Who should attend?" /></div>
         </div>}
         {step === 1 && <div className="row g-3">
           <div className="col-12"><p className="form-flow-note">Enter all times in your browser timezone: <strong>{browserTimezone}</strong>. The event timezone below controls how the event is displayed; changing it does not change these input times.</p></div>
           <div className="col-md-6"><label className="form-label" htmlFor="conferenceStart">Event starts (required)</label><input id="conferenceStart" className="form-control" type="datetime-local" value={form.starts_at} onChange={(event) => update("starts_at", event.target.value)} {...fieldProps("starts_at")} />{feedback("starts_at")}</div>
           <div className="col-md-6"><label className="form-label" htmlFor="conferenceEnd">Event ends (required)</label><input id="conferenceEnd" className="form-control" type="datetime-local" value={form.ends_at} onChange={(event) => update("ends_at", event.target.value)} {...fieldProps("ends_at")} />{feedback("ends_at")}</div>
-          <div className="col-md-6"><label className="form-label" htmlFor="conferenceVenue">Venue (optional)</label><select id="conferenceVenue" className="form-select" value={form.venue_id} onChange={(event) => update("venue_id", event.target.value)}><option value="">Venue to be confirmed</option>{venues.map((venue) => <option value={venue.id} key={venue.id}>{venue.name}</option>)}</select><small className="text-secondary">Use Add venue above if your location is not listed.</small></div>
+          <div className="col-md-6"><label className="form-label" htmlFor="conferenceVenue">Venue (optional)</label><select id="conferenceVenue" className="form-select" value={form.venue_id} onChange={(event) => update("venue_id", event.target.value)}><option value="">Venue to be confirmed</option>{venues.map((venue) => <option value={venue.id} key={venue.id}>{venue.name}</option>)}</select><small className="text-secondary">Need a venue? <Link href="/admin/setup">Open venue setup</Link>.</small></div>
           <div className="col-md-6"><label className="form-label" htmlFor="conferenceTimezone">Event display timezone (required)</label><input id="conferenceTimezone" className="form-control" list="event-timezones" value={form.timezone} onChange={(event) => update("timezone", event.target.value)} {...fieldProps("timezone")} /><datalist id="event-timezones">{[...new Set([browserTimezone, "Asia/Karachi", "UTC", "Asia/Dubai", "Europe/London"])].map((timezone) => <option key={timezone} value={timezone} />)}</datalist>{feedback("timezone")}</div>
         </div>}
         {step === 2 && <div className="row g-3">

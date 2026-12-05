@@ -17,10 +17,8 @@ import { hasTeamPermission } from "@/services/permissions";
 import {
   archiveConference,
   archiveDelegateCategory,
-  createCategory,
   createConference,
   createDelegateCategory,
-  createVenue,
   getConference,
   getConferenceDelegateCategories,
   getConferenceOptions,
@@ -72,8 +70,6 @@ export default function ConferencesPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
   const [form, setForm] = useState(initialForm);
-  const [categoryName, setCategoryName] = useState("");
-  const [venueForm, setVenueForm] = useState({ name: "", city: "", country: "" });
   const [delegateCategoriesConference, setDelegateCategoriesConference] = useState(null);
   const [delegateCategories, setDelegateCategories] = useState([]);
   const [delegateCategoriesLoadError, setDelegateCategoriesLoadError] = useState("");
@@ -85,8 +81,6 @@ export default function ConferencesPage() {
   const [showForm, setShowForm] = useState(false);
   const [draftSetupId, setDraftSetupId] = useState("");
   const [draftSetupError, setDraftSetupError] = useState("");
-  const [showCategoryForm, setShowCategoryForm] = useState(false);
-  const [showVenueForm, setShowVenueForm] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -166,38 +160,6 @@ export default function ConferencesPage() {
       setNotice("Event saved. Next: add at least one active registration category and its fee below. Draft events stay private until you publish them.");
       await loadWorkspace(organizationId, { per_page: 15 });
       await handleToggleDelegateCategories(conference);
-    } catch (requestError) {
-      setError(getApiError(requestError));
-    } finally {
-      setIsSaving(false);
-    }
-  }
-
-  async function handleCategorySubmit(event) {
-    event.preventDefault();
-    setError("");
-
-    try {
-      const category = await createCategory(organizationId, { name: categoryName });
-      setCategories((current) => [...current, category].sort((a, b) => a.name.localeCompare(b.name)));
-      setCategoryName("");
-      setShowCategoryForm(false);
-      setNotice("Category created.");
-    } catch (requestError) {
-      setError(getApiError(requestError));
-    }
-  }
-
-  async function handleVenueSubmit(event) {
-    event.preventDefault();
-    setError("");
-    setIsSaving(true);
-    try {
-      const response = await createVenue(organizationId, venueForm);
-      setVenues((current) => [...current, response].sort((a, b) => a.name.localeCompare(b.name)));
-      setVenueForm({ name: "", city: "", country: "" });
-      setShowVenueForm(false);
-      setNotice("Venue created.");
     } catch (requestError) {
       setError(getApiError(requestError));
     } finally {
@@ -404,10 +366,6 @@ export default function ConferencesPage() {
     delegateCategoryRequestId.current += 1;
     setShowForm(false);
     setForm(initialForm);
-    setShowCategoryForm(false);
-    setShowVenueForm(false);
-    setCategoryName("");
-    setVenueForm({ name: "", city: "", country: "" });
     setOrganizationId(id);
     setIsLoadingDelegateCategories(false);
     setDelegateCategoriesConference(null);
@@ -556,8 +514,6 @@ export default function ConferencesPage() {
               <div className="d-flex flex-wrap gap-2">
                 {canManage && (
                   <>
-                    <button className="btn btn-outline-secondary" disabled={isSaving || Boolean(draftSetupId)} onClick={() => setShowCategoryForm((value) => !value)}>Add event category</button>
-                    <button className="btn btn-outline-secondary" disabled={isSaving} onClick={() => setShowVenueForm((value) => !value)}>Add venue</button>
                     {canCreateDirectly && <button className="btn btn-primary" disabled={isLoading || isSaving || Boolean(draftSetupId)} onClick={() => {
                       if (showForm) return;
                       const team = organizations.find((item) => item.id === organizationId);
@@ -570,28 +526,6 @@ export default function ConferencesPage() {
                 )}
               </div>
             </div>
-
-            {showCategoryForm && (
-              <form className="workspace-inline-form" onSubmit={handleCategorySubmit}>
-                <label className="form-label" htmlFor="categoryName">New category</label>
-                <div className="d-flex gap-2">
-                  <input id="categoryName" className="form-control" required maxLength={120} value={categoryName} onChange={(event) => setCategoryName(event.target.value)} placeholder="e.g. Cardiology" />
-                  <button className="btn btn-primary" type="submit">Save category</button>
-                </div>
-              </form>
-            )}
-
-            {showVenueForm && (
-              <form className="workspace-inline-form" onSubmit={handleVenueSubmit}>
-                <span className="form-label">New venue</span>
-                <fieldset className="row g-2" disabled={isSaving}><legend className="visually-hidden">New venue details</legend>
-                  <div className="col-md-4"><input className="form-control" aria-label="Venue name" placeholder="Venue name" required maxLength={180} value={venueForm.name} onChange={(event) => setVenueForm({ ...venueForm, name: event.target.value })} /></div>
-                  <div className="col-md-3"><input className="form-control" aria-label="City" placeholder="City" required maxLength={100} value={venueForm.city} onChange={(event) => setVenueForm({ ...venueForm, city: event.target.value })} /></div>
-                  <div className="col-md-3"><input className="form-control" aria-label="Country" placeholder="Country" required maxLength={100} value={venueForm.country} onChange={(event) => setVenueForm({ ...venueForm, country: event.target.value })} /></div>
-                  <div className="col-md-2"><button className="btn btn-primary w-100" type="submit">Save venue</button></div>
-                </fieldset>
-              </form>
-            )}
 
             {showForm && (
               <EventSetupForm form={form} setForm={setForm} categories={categories} venues={venues}
@@ -630,7 +564,6 @@ export default function ConferencesPage() {
                                   delegateCategoryRequestId.current += 1;
                                   setDelegateCategoriesConference(null);
                                   setIsLoadingDelegateCategories(false);
-                                  setShowCategoryForm(false);
                                   setDraftSetupError("");
                                   setDraftSetupId(conference.id);
                                 }}>Complete setup</button>}
