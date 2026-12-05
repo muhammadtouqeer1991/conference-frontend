@@ -24,6 +24,8 @@ function TrackWorkspace({ scope }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [search, setSearch] = useState("");
+  const [activeOnly, setActiveOnly] = useState(false);
   const canManage = scope.can("conferences.manage");
   const path = scope.eventId ? `${eventPath(scope.teamId, scope.eventId)}/tracks` : "";
   useEffect(() => {
@@ -52,23 +54,53 @@ function TrackWorkspace({ scope }) {
     if (parentId) setTrackId(parentId);
     setError(""); setNotice("");
   }
-  return <main className="workspace-page"><header className="workspace-header"><Link href="/admin">Dashboard</Link><Link href={`/admin/program?organizationId=${encodeURIComponent(scope.teamId)}&conferenceId=${encodeURIComponent(scope.eventId)}`}>Event schedule</Link></header><section className="workspace-content container">
-    <h1>Tracks & topics</h1><p className="text-secondary">Organize medical sessions into a field (track) and a subject (topic). For example: Cardiology → Heart failure. Each topic belongs to one track in this event. Classification does not grant account roles, change entry access, or award credits.</p>
+  const programHref = `/admin/program?organizationId=${encodeURIComponent(scope.teamId)}&conferenceId=${encodeURIComponent(scope.eventId)}`;
+  const activeTracks = tracks.filter((track) => track.is_active).length;
+  const activeTopics = tracks.reduce((total, track) => total + track.topics.filter((topic) => topic.is_active).length, 0);
+  const normalizedSearch = search.trim().toLowerCase();
+  const visibleTracks = tracks.filter((track) => {
+    if (activeOnly && !track.is_active) return false;
+    if (!normalizedSearch) return true;
+    return [track.name, track.description, ...track.topics.map((topic) => `${topic.name} ${topic.description || ""}`)]
+      .some((value) => String(value || "").toLowerCase().includes(normalizedSearch));
+  });
+  return <main className="workspace-page"><header className="workspace-header"><Link href="/admin">Dashboard</Link><Link href={programHref}>Event schedule</Link></header><section className="workspace-content container">
+    <header className="tracks-page-heading"><div><span className="eyebrow">Scientific classification</span><h1>Tracks & topics</h1><p>Organize sessions into a medical field and its subjects.</p></div><Link className="btn btn-outline-primary" href={programHref}>Assign subjects in schedule</Link></header>
     <AdminEventScope scope={scope} disabled={saving} />
     {error && <div role="alert" className="alert alert-danger">{error}</div>}{notice && <div role="status" className="alert alert-success">{notice}</div>}
-    {scope.teamId && !scope.loading && !canManage && <p role="alert">You need Manage conferences permission for this team.</p>}
-    {scope.eventId && canManage && <div className="row g-4"><div className="col-lg-5"><form className="account-panel d-block" onSubmit={save}>
-      <h2>{editingId ? "Edit" : "Add"} {kind}</h2><fieldset disabled={saving || !loaded}><legend className="visually-hidden">Track or topic details</legend>
-        <label className="d-block mb-3">Add a<select className="form-select mt-2" value={kind} disabled={Boolean(editingId)} onChange={(event) => { setKind(event.target.value); setForm(emptyForm); }}><option value="track">Track — medical field</option><option value="topic">Topic — subject within a track</option></select></label>
-        {kind === "topic" && <label className="d-block mb-3">Parent track<select className="form-select mt-2" required value={trackId} disabled={Boolean(editingId)} onChange={(event) => setTrackId(event.target.value)}><option value="">Create a track first</option>{tracks.map((track) => <option key={track.id} value={track.id}>{track.name}{!track.is_active ? " (Inactive)" : ""}</option>)}</select></label>}
-        <label className="d-block mb-3">Name<input className="form-control mt-2" required maxLength={120} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label>
-        <label className="d-block mb-3">Description (optional)<textarea className="form-control mt-2" maxLength={2000} rows={3} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>
-        <label className="d-flex gap-2 mb-3"><input type="checkbox" checked={form.is_active} onChange={(event) => setForm({ ...form, is_active: event.target.checked })} />Active for new session assignments</label>
-        <button className="btn btn-primary" disabled={kind === "topic" && !trackId}>Save {kind}</button>{editingId && <button type="button" className="btn btn-outline-secondary ms-2" onClick={() => { setEditingId(""); setForm(emptyForm); }}>Cancel edit</button>}
-      </fieldset>
-    </form></div><div className="col-lg-7"><h2>Event classification</h2>{!loaded ? <p role="status">Loading tracks and topics...</p> : !tracks.length ? <p>No tracks yet. Add a medical field, then its topics.</p> : tracks.map((track) => <section className="account-panel d-block mb-3" key={track.id}><div className="d-flex justify-content-between gap-2"><h3>{track.name}</h3><button className="btn btn-outline-secondary btn-sm" disabled={saving} onClick={() => edit(track, "track")}>Edit track {track.name}</button></div><p>{track.is_active ? "Active" : "Inactive — existing sessions preserved"}{track.description ? ` / ${track.description}` : ""}</p>
-      {!track.topics.length ? <p>No topics in this track.</p> : <ul>{track.topics.map((topic) => <li className="mb-2" key={topic.id}>{topic.name} / {topic.is_active ? "Active" : "Inactive"} {topic.description && <span> / {topic.description}</span>}<button className="btn btn-link btn-sm" disabled={saving} onClick={() => edit(topic, "topic", track.id)}>Edit topic {topic.name}</button></li>)}</ul>}
-      <button className="btn btn-outline-primary btn-sm" disabled={saving} onClick={() => { setKind("topic"); setTrackId(track.id); setEditingId(""); setForm(emptyForm); }}>Add topic to {track.name}</button>
-    </section>)}</div></div>}
+    {scope.teamId && !scope.loading && !canManage && <p className="alert alert-danger" role="alert">Manage conferences permission is required for this event team.</p>}
+    {scope.eventId && canManage && <>
+      {!loaded && <p role="status">Loading track setup...</p>}
+      {loaded && <>
+        <div className="tracks-summary">
+          <article><span>01</span><div><small>Medical tracks</small><strong>{tracks.length}</strong></div></article>
+          <article><span>02</span><div><small>Active tracks</small><strong>{activeTracks}</strong></div></article>
+          <article><span>03</span><div><small>Topics</small><strong>{tracks.reduce((total, track) => total + track.topics.length, 0)}</strong></div></article>
+          <article><span>04</span><div><small>Active topics</small><strong>{activeTopics}</strong></div></article>
+        </div>
+        <div className="tracks-workspace">
+          <form className="account-panel d-block tracks-create-form" onSubmit={save}>
+            <div className="tracks-section-heading"><div><span className="eyebrow">{editingId ? "Edit item" : "Add item"}</span><h2>{editingId ? `Edit ${kind}` : `Create ${kind}`}</h2></div>{editingId && <span className="role-tag">Editing</span>}</div>
+            <fieldset disabled={saving}><legend className="visually-hidden">Track or topic details</legend>
+              {kind === "topic" && <label className="d-block mb-3">Parent track<select className="form-select mt-2" required value={trackId} disabled={Boolean(editingId)} onChange={(event) => setTrackId(event.target.value)}><option value="">Choose a track</option>{tracks.map((track) => <option key={track.id} value={track.id}>{track.name}{!track.is_active ? " — inactive" : ""}</option>)}</select></label>}
+              <label className="d-block mb-3">{kind === "track" ? "Track name" : "Topic name"}<input className="form-control mt-2" required maxLength={120} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder={kind === "track" ? "Example: Cardiology" : "Example: Heart failure"} /></label>
+              <label className="d-block mb-3">Description (optional)<textarea className="form-control mt-2" maxLength={2000} rows={3} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="Short guidance for program planners" /></label>
+              <label className="d-flex gap-2 mb-3"><input type="checkbox" checked={form.is_active} onChange={(event) => setForm({ ...form, is_active: event.target.checked })} /><span>Available for new session assignments</span></label>
+              <div className="d-flex flex-wrap gap-2"><button className="btn btn-primary" disabled={kind === "topic" && !trackId}>{editingId ? "Save changes" : `Create ${kind}`}</button>{editingId && <button type="button" className="btn btn-outline-secondary" onClick={() => { setEditingId(""); setKind("track"); setForm(emptyForm); }}>Cancel</button>}</div>
+            </fieldset>
+          </form>
+          <section className="tracks-list-panel">
+            <div className="tracks-section-heading"><div><span className="eyebrow">Event structure</span><h2>Track library</h2></div><span className="role-tag">{visibleTracks.length} shown</span></div>
+            <div className="tracks-filter-bar"><label>Search<input className="form-control mt-1" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Track or topic name" /></label><label className="d-flex align-items-center gap-2"><input type="checkbox" checked={activeOnly} onChange={(event) => setActiveOnly(event.target.checked)} />Active tracks only</label></div>
+            {!tracks.length ? <div className="account-panel d-block tracks-empty"><div className="setup-resource-icon">01</div><h3>Create your first track</h3><p>Start with a broad medical field, such as Cardiology, Surgery or Pediatrics. Then add specific topics under it.</p></div> : !visibleTracks.length ? <div className="account-panel d-block tracks-empty"><h3>No matching items</h3><p>Clear the search or active-only filter to see the track library.</p></div> : <div className="tracks-list">{visibleTracks.map((track) => <article className="account-panel d-block track-card" key={track.id}>
+              <div className="track-card-heading"><div><span className={`role-tag ${track.is_active ? "track-status-active" : "track-status-inactive"}`}>{track.is_active ? "Active track" : "Inactive track"}</span><h3>{track.name}</h3>{track.description && <p>{track.description}</p>}</div><button className="btn btn-outline-secondary btn-sm" disabled={saving} onClick={() => edit(track, "track")}>Edit track</button></div>
+              <div className="track-topics"><div className="track-topics-heading"><span>Topics</span><strong>{track.topics.length}</strong></div>{!track.topics.length ? <p className="track-topic-empty">No topics yet. Add the first subject for this field.</p> : track.topics.map((topic) => <div className="track-topic-row" key={topic.id}><div><strong>{topic.name}</strong>{topic.description && <p>{topic.description}</p>}<span className={topic.is_active ? "track-topic-active" : "track-topic-inactive"}>{topic.is_active ? "Active" : "Inactive"}</span></div><button className="btn btn-link btn-sm" disabled={saving} onClick={() => edit(topic, "topic", track.id)}>Edit</button></div>)}
+              </div>
+              <button className="btn btn-outline-primary btn-sm" disabled={saving} onClick={() => { setKind("topic"); setTrackId(track.id); setEditingId(""); setForm(emptyForm); }}>Add topic</button>
+            </article>)}</div>}
+          </section>
+        </div>
+      </>}
+    </>}
   </section></main>;
 }

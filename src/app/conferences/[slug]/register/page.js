@@ -109,31 +109,24 @@ function DelegateRegistration({ slug }) {
           <p className="delegate-event-timezone">{conference.timezone}</p>
           {conference.venue && <p><AppIcon name="location-dot" /> {conference.venue.name}{conference.venue.city ? `, ${conference.venue.city}` : ""}</p>}
           <div className="delegate-registration-window">
-            <h3>Registration window</h3>
-            <p>Opens<strong>{eventDate(conference.registration_opens_at, conference.timezone)}</strong></p>
-            <p>Closes<strong>{eventDate(conference.registration_closes_at || conference.starts_at, conference.timezone)}</strong></p>
+            <h3>Registration dates</h3>
+            <p><span>Opens</span><strong>{eventDate(conference.registration_opens_at, conference.timezone)}</strong></p>
+            <p><span>Closes</span><strong>{eventDate(conference.registration_closes_at || conference.starts_at, conference.timezone)}</strong></p>
           </div>
-          <ol className="delegate-registration-journey">
-            <li aria-current={registration ? undefined : "step"}><span>01</span><div><strong>Submit your application</strong><small>Choose your category and confirm details.</small></div></li>
-            <li><span>02</span><div><strong>Organizing team review</strong><small>Approval comes before invoice/pass clearance.</small></div></li>
-            <li><span>03</span><div><strong>Payment and entry pass</strong><small>{conference.requires_payment === false ? "Approval can issue a pass without payment. A non-zero invoice remains unpaid until payment is recorded." : "Free entry: pass after approval. Paid entry: verified payment before the QR pass."}</small></div></li>
-          </ol>
-          <p className="delegate-privacy-note"><AppIcon name="lock" /> This registers you as an attendee. It does not submit an event-planning requirement or record a payment.</p>
         </aside>
         <section className="delegate-registration-card" aria-labelledby="delegate-title">
-          <p className="eyebrow">ATTEND THIS EVENT</p>
-          <h1 id="delegate-title">Delegate self-registration</h1>
-          <p className="delegate-registration-intro">Apply to attend {conference.name}, organized by <strong>{conference.organization?.name}</strong>. The organizing company will review your application.</p>
+          <p className="eyebrow">DELEGATE REGISTRATION</p>
+          <h1 id="delegate-title">Register for this event</h1>
           {registration ? <div className="delegate-registration-success">
             <div className="alert alert-success" role="status">Application submitted successfully.</div>
             <h2>Your registration reference</h2>
             <p className="delegate-reference">{registration.registration_number}</p>
             <p>Saved fee: <strong>{formatMinorMoney(registration.fee_minor, registration.currency)}</strong>{registration.pricing_snapshot?.phase ? ` (${registration.pricing_snapshot.phase} pricing)` : ""}.</p>
-            <p>Your application is awaiting review. Submission does not mean approval, payment or an issued QR pass.</p>
+            <p>Your application is awaiting organizer review.</p>
             <Link className="btn btn-primary" href="/my-registrations">View my applications <AppIcon name="arrow-right" /></Link>
-          </div> : unavailable ? <div className="alert alert-warning" role="status">{unavailable}</div> : session.loading ? <p role="status">Checking your account...</p> : session.error ? <div className="alert alert-danger" role="alert">{session.error}<button className="btn btn-outline-secondary ms-2" onClick={session.retry}>Retry account check</button></div> : !session.user ? <div className="delegate-signin">
+          </div> : unavailable ? <div className="alert alert-warning" role="status">{unavailable}</div> : session.loading ? <p role="status">Checking your account...</p> : session.error ? <div className="alert alert-danger" role="alert">{session.error}<button className="btn btn-outline-secondary ms-2" onClick={session.retry}>Retry</button></div> : !session.user ? <div className="delegate-signin">
             <h2>Sign in to register</h2>
-            <p>Use your own account so your application, invoice and entry pass stay linked to you. You will return to this event&apos;s form after signing in.</p>
+            <p>Use your account to continue this registration.</p>
             <Link className="btn btn-primary" href={loginPath}>Sign in to continue</Link>
             <Link className="btn btn-outline-secondary" href={`/register?redirect=${encodeURIComponent(registrationPath)}`}>Create account</Link>
           </div> : <form onSubmit={submit}>
@@ -159,12 +152,10 @@ function DelegateRegistration({ slug }) {
               </div>
               <div className="delegate-registration-identity"><RegistrationIdentityFields value={form} onChange={setForm} disabled={saving} /></div>
               <label className="delegate-consent"><input type="checkbox" required checked={form.consent_accepted} onChange={(event) => setForm({ ...form, consent_accepted: event.target.checked })} /><span>I confirm my details are accurate and agree to the event registration terms.</span></label>
-              <p className="delegate-payment-note">No payment is collected by submitting this form. Your saved fee is calculated by the server at submission.</p>
-              {!form.country_code && <p className="delegate-payment-note">Select your country before submitting.</p>}
+              <p className="delegate-payment-note">Payment is not collected during submission.</p>
               <button className="btn btn-primary delegate-submit" disabled={saving || !form.country_code || !selectedCategory || selectedCategory.available === false}>{saving ? "Submitting application..." : "Submit registration application"} <AppIcon name="arrow-right" /></button>
             </fieldset>
           </form>}
-          <p className="delegate-group-link">Registering a hospital or institution group? <Link href={`/my-registration-groups?conference=${encodeURIComponent(slug)}`}>Use group registration</Link>.</p>
         </section>
       </div>}
     </main>

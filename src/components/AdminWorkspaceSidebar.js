@@ -27,7 +27,8 @@ const companyGroups = [
     { href: "/admin/registration-groups", title: "Group registrations", icon: "user-doctor", permissions: ["registrations.view"] },
   ]},
   { title: "Scientific program", links: [
-    { href: "/admin/research", title: "Research review", icon: "heart-pulse", permissions: ["research.review"] },
+    { href: "/admin/research", title: "Abstracts & peer review", icon: "heart-pulse", permissions: ["research.review"] },
+    { href: "/admin/publications", title: "Books & proceedings", icon: "shield-halved", permissions: ["conferences.manage", "research.review"] },
     { href: "/admin/speaker-applications", title: "Speaker applications", icon: "heart-pulse", permissions: ["conferences.manage"] },
     { href: "/admin/tracks", title: "Tracks & topics", icon: "calendar-days", permissions: ["conferences.manage"] },
   ]},

@@ -14,6 +14,7 @@ export default function MySpeakerApplicationsPage() {
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [activeTab, setActiveTab] = useState("applications");
   useEffect(() => {
     let active = true;
     getCurrentUser().then(() => Promise.all([getMySpeakerApplications(), getMyScientificDocuments()]))
@@ -22,19 +23,29 @@ export default function MySpeakerApplicationsPage() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [router]);
-  return <EventDashboardShell personal><section className="workspace-content personal-tool-content">
-    <h1>My speaker applications</h1><p className="text-secondary">Apply from an upcoming event page. After approval, this account receives speaker access and the event team assigns its profile to sessions. Presentation files remain private and session-scoped; entry registration, passes and company-admin access stay separate.</p>
-    <p><Link href="/conferences">Browse events</Link></p>
-    <p><Link href="/my-faculty">Submit private COI declaration & manage faculty invitations</Link>. New speaker approval requires independent review of your latest declaration.</p>
+  const submittedCount = applications.filter((application) => application.status === "submitted").length;
+  const approvedCount = applications.filter((application) => application.status === "approved").length;
+  const rejectedCount = applications.filter((application) => application.status === "rejected").length;
+  const assignedSessionCount = applications.reduce((total, application) => total + (application.sessions?.length || 0), 0);
+  return <EventDashboardShell personal><section className="workspace-content personal-tool-content personal-speaker-page">
+    <header className="personal-speaker-heading"><div><span className="eyebrow">Speaker workspace</span><h1>My speaker applications</h1><p>Track proposals and upload presentation files for assigned sessions.</p></div><Link className="btn btn-outline-primary" href="/conferences">Browse events</Link></header>
+    <div className="personal-speaker-summary"><article><span>01</span><div><small>Waiting review</small><strong>{submittedCount}</strong></div></article><article><span>02</span><div><small>Approved</small><strong>{approvedCount}</strong></div></article><article><span>03</span><div><small>Assigned sessions</small><strong>{assignedSessionCount}</strong></div></article><article><span>04</span><div><small>Rejected</small><strong>{rejectedCount}</strong></div></article></div>
     {error && <p role="alert" className="alert alert-danger">{error}</p>}
-    {loading ? <p role="status">Loading speaker applications...</p> : !applications.length ? <p>No speaker applications yet. <Link href="/conferences">Choose an upcoming event</Link>.</p> : applications.map((application) => <article key={application.id} className="account-panel d-block mb-4">
-      <span className="role-tag">{application.status}</span><h2 className="mt-2">{application.proposed_title}</h2><p>{application.conference.name} · {application.reference}</p><p>{application.proposal}</p>
-      {application.decision_notes && <p><strong>Organizer feedback:</strong> {application.decision_notes}</p>}
-      {application.status === "approved" && <><h3 className="h5">My assigned sessions</h3>{!application.sessions?.length ? <p>The event team has not assigned a session yet.</p> : application.sessions.map((session) => <section className="border-top pt-3 mb-3" key={session.id}><h4 className="h6">{session.title}</h4><p className="small">{session.status} · {new Date(session.starts_at).toLocaleString()} · {session.hall?.name || "Room not assigned"}</p><ScientificDocuments label="Presentation" sessionId={session.id} documents={documents.filter((document) => document.speaker_application_id === application.id && document.conference_session_id === session.id)}
+    <nav className="personal-speaker-tabs" aria-label="Speaker application sections">
+      <button type="button" className={activeTab === "applications" ? "active" : ""} aria-current={activeTab === "applications" ? "page" : undefined} onClick={() => setActiveTab("applications")}><span>1</span>Applications</button>
+      <button type="button" className={activeTab === "sessions" ? "active" : ""} aria-current={activeTab === "sessions" ? "page" : undefined} onClick={() => setActiveTab("sessions")}><span>2</span>Assigned sessions <b>{assignedSessionCount}</b></button>
+    </nav>
+    {loading ? <p role="status" className="account-panel d-block">Loading speaker applications...</p> : activeTab === "applications" ? (!applications.length ? <div className="account-panel d-block personal-speaker-empty"><h3>No speaker applications yet</h3><p>Choose an upcoming event and submit a proposal from its public page.</p><Link className="btn btn-primary" href="/conferences">Browse events</Link></div> : <div className="personal-speaker-list">{applications.map((application) => <article key={application.id} className="account-panel d-block personal-speaker-card">
+      <div className="personal-speaker-card-heading"><div><span className={`role-tag personal-speaker-status-${application.status}`}>{application.status}</span><h2>{application.proposed_title}</h2><p>{application.conference.name} · {application.reference}</p></div><span className="personal-speaker-reference">Speaker proposal</span></div>
+      <div className="personal-speaker-proposal"><span>Proposal</span><p>{application.proposal}</p></div>
+      {application.decision_notes && <p className="personal-speaker-feedback"><strong>Organizer feedback:</strong> {application.decision_notes}</p>}
+      {application.status === "submitted" && <p className="personal-speaker-next">Waiting for organizer review.</p>}
+      {application.status === "approved" && <div className="personal-speaker-approved"><span>Approved</span><p>{application.sessions?.length ? `${application.sessions.length} session${application.sessions.length === 1 ? "" : "s"} assigned` : "Waiting for a session assignment"}</p><button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setActiveTab("sessions")}>View assigned sessions</button></div>}
+    </article>)}</div>) : <section className="personal-speaker-sessions">
+      {!assignedSessionCount ? <div className="account-panel d-block personal-speaker-empty"><h3>No assigned sessions yet</h3><p>Presentation upload becomes available after approval and session assignment.</p></div> : applications.filter((application) => application.status === "approved").map((application) => <article key={application.id} className="account-panel d-block personal-speaker-session-group"><div className="personal-speaker-card-heading"><div><span className="role-tag status-published">Approved speaker</span><h2>{application.proposed_title}</h2><p>{application.conference.name}</p></div></div>{application.sessions?.map((session) => <section className="personal-speaker-session" key={session.id}><div><span>Assigned session</span><h3>{session.title}</h3><p>{session.status} · {new Date(session.starts_at).toLocaleString()} · {session.hall?.name || "Room not assigned"}</p></div><ScientificDocuments label="Presentation" sessionId={session.id} documents={documents.filter((document) => document.speaker_application_id === application.id && document.conference_session_id === session.id)}
         uploadPath={application.uploads_open && new Date(session.starts_at) > new Date() ? `/speaker-applications/${encodeURIComponent(application.id)}/presentation` : undefined}
         lockedReason="Presentation uploads are closed. Approval, an active speaker profile and an assigned session that has not started are required."
-        onUploaded={(document) => setDocuments((current) => [document, ...current])} /></section>)}</>}
-      {[...new Set(documents.filter((document) => document.speaker_application_id === application.id && !application.sessions?.some((session) => session.id === document.conference_session_id)).map((document) => document.conference_session_id))].map((sessionId) => <ScientificDocuments key={sessionId} label="Archived/unassigned session presentation" documents={documents.filter((document) => document.speaker_application_id === application.id && document.conference_session_id === sessionId)} />)}
-    </article>)}
+        onUploaded={(document) => setDocuments((current) => [document, ...current])} /></section>)}</article>)}
+    </section>}
   </section></EventDashboardShell>;
 }

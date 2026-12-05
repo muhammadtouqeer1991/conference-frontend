@@ -59,6 +59,11 @@ export default function HotelsAdminPage() {
   const [savingId, setSavingId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [activeTab, setActiveTab] = useState("inventory");
+  const [hotelSearch, setHotelSearch] = useState("");
+  const [reservationSearch, setReservationSearch] = useState("");
+  const [reservationStatus, setReservationStatus] = useState("submitted");
+  const [rejectionReasons, setRejectionReasons] = useState({});
 
   const selectedConference = conferences.find((item) => item.id === conferenceId);
 
@@ -256,11 +261,8 @@ export default function HotelsAdminPage() {
   }
 
   async function handleDecision(reservation, decision) {
-    const notes = decision === "rejected"
-      ? window.prompt("Provide a reason for rejecting this reservation (at least 10 characters).")
-      : null;
-    if (decision === "rejected" && notes === null) return;
-    if (decision === "rejected" && notes.trim().length < 10) {
+    const notes = decision === "rejected" ? rejectionReasons[reservation.id]?.trim() || "" : null;
+    if (decision === "rejected" && notes.length < 10) {
       setError("Enter a rejection reason of at least 10 characters.");
       return;
     }
@@ -285,186 +287,83 @@ export default function HotelsAdminPage() {
     }
   }
 
+  const activeHotels = hotels.filter((hotel) => hotel.is_active && !hotel.deleted_at).length;
+  const roomCount = hotels.reduce((total, hotel) => total + (hotel.rooms?.filter((room) => room.is_active && !room.deleted_at).length || 0), 0);
+  const waitingReservations = reservations.filter((reservation) => reservation.status === "submitted").length;
+  const approvedReservations = reservations.filter((reservation) => reservation.status === "approved").length;
+  const hotelTerm = hotelSearch.trim().toLowerCase();
+  const visibleHotels = hotels.filter((hotel) => !hotelTerm || [hotel.name, hotel.address, hotel.description].filter(Boolean).some((value) => String(value).toLowerCase().includes(hotelTerm)));
+  const reservationTerm = reservationSearch.trim().toLowerCase();
+  const visibleReservations = reservations.filter((reservation) => {
+    const statusMatches = reservationStatus === "all" || reservation.status === reservationStatus;
+    return statusMatches && (!reservationTerm || [reservation.hotel?.name, reservation.room?.name, reservation.delegate?.name, reservation.delegate?.email]
+      .filter(Boolean).some((value) => String(value).toLowerCase().includes(reservationTerm)));
+  });
   return (
     <main className="workspace-page">
-      <header className="workspace-header">
-        <Link className="navbar-brand d-flex align-items-center gap-2" href="/admin">
-          <span className="brand-mark"><AppIcon name="heart-pulse" /></span>
-          <span>MedConf<span className="brand-dot">.</span></span>
-        </Link>
-        <Link className="btn btn-outline-secondary" href="/admin">Dashboard</Link>
-      </header>
+      <header className="workspace-header"><Link href="/admin">Dashboard</Link><Link href="/admin/finance">Hotel/payment finance</Link></header>
       <section className="workspace-content container">
-        <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-          <div>
-            <span className="eyebrow">ACCOMMODATION WORKSPACE</span>
-            <h1>Hotel bookings</h1>
-            <p className="text-secondary mb-0">Manage room inventory and review delegate requests. Payment is not integrated.</p>
-          </div>
-          <div className="d-flex flex-wrap gap-2">
-            <div>
-              <label className="form-label" htmlFor="hotel-organization">Event team</label>
-              <select id="hotel-organization" className="form-select" value={organizationId} onChange={(event) => {
-                setIsLoading(true);
-                setOrganizationId(event.target.value);
-                setConferenceId("");
-                setConferences([]);
-                setHotels([]);
-                setReservations([]);
-                setSelectedHotelId("");
-                setHotelForm(emptyHotel);
-                setRoomForm(emptyRoom);
-                setEditingHotelId("");
-                setEditingRoomId("");
-              }}>
-                {organizations.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="form-label" htmlFor="hotel-conference">Event</label>
-              <select id="hotel-conference" className="form-select" value={conferenceId} onChange={(event) => {
-                setIsLoading(true);
-                setConferenceId(event.target.value);
-                setHotels([]);
-                setReservations([]);
-                setSelectedHotelId("");
-                setHotelForm(emptyHotel);
-                setRoomForm(emptyRoom);
-                setEditingHotelId("");
-                setEditingRoomId("");
-              }}>
-                {conferences.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
-              </select>
-            </div>
-          </div>
+        <header className="hotels-page-heading"><div><span className="eyebrow"><AppIcon name="building" /> Accommodation operations</span><h1>Hotels & rooms</h1><p>Add partner hotels, define room types and review delegate requests.</p></div><Link className="btn btn-outline-primary" href="/admin/finance">Open finance</Link></header>
+        <div className="hotels-event-scope">
+          <label>Event team<select id="hotel-organization" className="form-select mt-2" value={organizationId} onChange={(event) => { setIsLoading(true); setOrganizationId(event.target.value); setConferenceId(""); setConferences([]); setHotels([]); setReservations([]); setSelectedHotelId(""); setHotelForm(emptyHotel); setRoomForm(emptyRoom); setEditingHotelId(""); setEditingRoomId(""); }}>{organizations.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
+          <label>Event<select id="hotel-conference" className="form-select mt-2" value={conferenceId} onChange={(event) => { setIsLoading(true); setConferenceId(event.target.value); setHotels([]); setReservations([]); setSelectedHotelId(""); setHotelForm(emptyHotel); setRoomForm(emptyRoom); setEditingHotelId(""); setEditingRoomId(""); }}>{conferences.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
         </div>
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
         {notice && <div className="alert alert-success" role="status">{notice}</div>}
-        {isLoading ? (
-          <div className="dashboard-loading"><span className="spinner-border text-primary" role="status" /><p>Loading hotel workspace...</p></div>
-        ) : organizations.length === 0 ? (
-          <div className="account-panel"><div><h2>No organization access</h2><p>Your account does not have a hotel management workspace.</p></div></div>
-        ) : !conferenceId ? (
-          <div className="account-panel"><div><h2>No conferences available</h2><p>Create a conference before managing accommodation.</p></div></div>
-        ) : (
-          <>
-            <section className="account-panel d-block mb-4">
-              <h2 className="h4">{editingHotelId ? "Edit hotel" : "Add a hotel"}</h2>
-              <form className="row g-3 mt-1" onSubmit={handleSaveHotel}>
-                <div className="admin-form-section"><h3>1. Hotel details</h3><p>Add the hotel name and address. Room types are added separately below.</p></div>
-                <div className="col-md-6">
-                  <label className="form-label" htmlFor="hotel-name">Hotel name</label>
-                  <input id="hotel-name" className="form-control" required maxLength={180} value={hotelForm.name} onChange={(event) => setHotelForm({ ...hotelForm, name: event.target.value })} />
-                </div>
-                <div className="col-md-6">
-                  <label className="form-label" htmlFor="hotel-address">Address</label>
-                  <input id="hotel-address" className="form-control" required maxLength={500} value={hotelForm.address} onChange={(event) => setHotelForm({ ...hotelForm, address: event.target.value })} />
-                </div>
-                <div className="col-12">
-                  <label className="form-label" htmlFor="hotel-description">Description</label>
-                  <textarea id="hotel-description" className="form-control" rows={2} maxLength={3000} value={hotelForm.description} onChange={(event) => setHotelForm({ ...hotelForm, description: event.target.value })} />
-                </div>
-                <div className="admin-form-section"><h3>2. Contact details (optional)</h3><p>Add a contact for booking questions, then choose whether to show the hotel publicly.</p></div>
-                <div className="col-md-6">
-                  <label className="form-label" htmlFor="hotel-email">Contact email</label>
-                  <input id="hotel-email" className="form-control" type="email" maxLength={254} value={hotelForm.contact_email} onChange={(event) => setHotelForm({ ...hotelForm, contact_email: event.target.value })} />
-                </div>
-                <div className="col-md-6">
-                  <label className="form-label" htmlFor="hotel-phone">Contact phone</label>
-                  <input id="hotel-phone" className="form-control" maxLength={32} value={hotelForm.contact_phone} onChange={(event) => setHotelForm({ ...hotelForm, contact_phone: event.target.value })} />
-                </div>
-                <div className="col-12 form-check ms-2">
-                  <input id="hotel-active" className="form-check-input" type="checkbox" checked={hotelForm.is_active} onChange={(event) => setHotelForm({ ...hotelForm, is_active: event.target.checked })} />
-                  <label className="form-check-label" htmlFor="hotel-active">Publish this hotel</label>
-                </div>
-                <div className="col-12 d-flex gap-2">
-                  <button className="btn btn-primary" type="submit" disabled={isSaving}>{isSaving ? "Saving..." : editingHotelId ? "Save hotel" : "Add hotel"}</button>
-                  {editingHotelId && <button className="btn btn-outline-secondary" type="button" onClick={() => { setEditingHotelId(""); setHotelForm(emptyHotel); }}>Cancel</button>}
-                </div>
-              </form>
-            </section>
-
-            <div className="row g-4 mb-4">
-              <section className="col-lg-5">
-                <div className="account-panel d-block h-100">
-                  <h2 className="h4">{editingRoomId ? "Edit room type" : "Add room type"}</h2>
-                  <p className="text-secondary">Choose a hotel, name the room type, then set guests, room count, and the full nightly rate. Payment is handled separately.</p>
-                  <form className="d-grid gap-3" onSubmit={handleSaveRoom}>
-                    <div>
-                      <label className="form-label" htmlFor="room-hotel">Hotel</label>
-                      <select id="room-hotel" className="form-select" required value={selectedHotelId} onChange={(event) => { setSelectedHotelId(event.target.value); setEditingRoomId(""); setRoomForm(emptyRoom); }}>
-                        {hotels.filter((hotel) => !hotel.deleted_at).map((hotel) => <option key={hotel.id} value={hotel.id}>{hotel.name}</option>)}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="form-label" htmlFor="room-name">Room type name</label>
-                      <input id="room-name" className="form-control" required maxLength={120} value={roomForm.name} onChange={(event) => setRoomForm({ ...roomForm, name: event.target.value })} />
-                    </div>
-                    <div>
-                      <label className="form-label" htmlFor="room-description">Description</label>
-                      <textarea id="room-description" className="form-control" rows={2} maxLength={3000} value={roomForm.description} onChange={(event) => setRoomForm({ ...roomForm, description: event.target.value })} />
-                    </div>
-                    <div className="row g-2">
-                      <div className="col-6"><label className="form-label" htmlFor="room-guests">Guests per room</label><input id="room-guests" className="form-control" type="number" min="1" max="20" required value={roomForm.max_guests} onChange={(event) => setRoomForm({ ...roomForm, max_guests: event.target.value })} /></div>
-                      <div className="col-6"><label className="form-label" htmlFor="room-quantity">Rooms available</label><input id="room-quantity" className="form-control" type="number" min="1" required value={roomForm.quantity} onChange={(event) => setRoomForm({ ...roomForm, quantity: event.target.value })} /></div>
-                    </div>
-                    <div>
-                      <label className="form-label" htmlFor="room-rate">Nightly rate ({selectedConference?.currency || "USD"})</label>
-                      <input id="room-rate" className="form-control" type="number" min="0" step="0.01" required value={roomForm.nightly_fee} onChange={(event) => setRoomForm({ ...roomForm, nightly_fee: event.target.value })} />
-                    </div>
-                    <div className="form-check"><input id="room-active" className="form-check-input" type="checkbox" checked={roomForm.is_active} onChange={(event) => setRoomForm({ ...roomForm, is_active: event.target.checked })} /><label className="form-check-label" htmlFor="room-active">Available for requests</label></div>
-                    <div className="d-flex gap-2"><button className="btn btn-primary" type="submit" disabled={isSaving || !selectedHotelId}>{isSaving ? "Saving..." : editingRoomId ? "Save room type" : "Add room type"}</button>{editingRoomId && <button className="btn btn-outline-secondary" type="button" onClick={() => { setEditingRoomId(""); setRoomForm(emptyRoom); }}>Cancel</button>}</div>
+        {isLoading ? <p className="account-panel d-block" role="status">Loading hotel workspace...</p>
+          : organizations.length === 0 ? <div className="account-panel d-block hotels-empty"><h2>No organization access</h2><p>Your account does not have a hotel management workspace.</p></div>
+          : !conferenceId ? <div className="account-panel d-block hotels-empty"><h2>Choose an event</h2><p>Select a conference before managing accommodation.</p></div>
+          : <>
+            <div className="hotels-summary">
+              <article><span>01</span><div><small>Active hotels</small><strong>{activeHotels}</strong></div></article>
+              <article><span>02</span><div><small>Active room types</small><strong>{roomCount}</strong></div></article>
+              <article><span>03</span><div><small>Waiting requests</small><strong>{waitingReservations}</strong></div></article>
+              <article><span>04</span><div><small>Approved stays</small><strong>{approvedReservations}</strong></div></article>
+            </div>
+            <nav className="hotels-tabs" aria-label="Hotel management sections">
+              <button type="button" className={activeTab === "inventory" ? "active" : ""} aria-current={activeTab === "inventory" ? "page" : undefined} onClick={() => setActiveTab("inventory")}><span>1</span>Hotels & room inventory</button>
+              <button type="button" className={activeTab === "reservations" ? "active" : ""} aria-current={activeTab === "reservations" ? "page" : undefined} onClick={() => setActiveTab("reservations")}><span>2</span>Room requests <b>{waitingReservations}</b></button>
+            </nav>
+            <div hidden={activeTab !== "inventory"}>
+              <div className="hotels-inventory-layout">
+                <div className="hotels-forms">
+                  <form className="account-panel d-block hotels-form" onSubmit={handleSaveHotel}>
+                    <div className="hotels-section-heading"><div><span className="eyebrow">{editingHotelId ? "Edit hotel" : "Step 1"}</span><h2>{editingHotelId ? "Update hotel" : "Add a hotel"}</h2></div>{editingHotelId && <span className="role-tag">Editing</span>}</div>
+                    <label className="d-block mb-3">Hotel name<input className="form-control mt-2" required maxLength={180} value={hotelForm.name} onChange={(event) => setHotelForm({ ...hotelForm, name: event.target.value })} placeholder="Example: Grand Conference Hotel" /></label>
+                    <label className="d-block mb-3">Address<input className="form-control mt-2" required maxLength={500} value={hotelForm.address} onChange={(event) => setHotelForm({ ...hotelForm, address: event.target.value })} /></label>
+                    <label className="d-block mb-3">Description<textarea className="form-control mt-2" rows={2} maxLength={3000} value={hotelForm.description} onChange={(event) => setHotelForm({ ...hotelForm, description: event.target.value })} /></label>
+                    <label className="d-block mb-3">Contact email<input className="form-control mt-2" type="email" maxLength={254} value={hotelForm.contact_email} onChange={(event) => setHotelForm({ ...hotelForm, contact_email: event.target.value })} /></label>
+                    <label className="d-block mb-3">Contact phone<input className="form-control mt-2" maxLength={32} value={hotelForm.contact_phone} onChange={(event) => setHotelForm({ ...hotelForm, contact_phone: event.target.value })} /></label>
+                    <label className="d-flex gap-2 mb-3"><input type="checkbox" checked={hotelForm.is_active} onChange={(event) => setHotelForm({ ...hotelForm, is_active: event.target.checked })} /><span>Publish this hotel</span></label>
+                    <div className="d-flex flex-wrap gap-2"><button className="btn btn-primary" type="submit" disabled={isSaving}>{isSaving ? "Saving..." : editingHotelId ? "Save hotel" : "Add hotel"}</button>{editingHotelId && <button className="btn btn-outline-secondary" type="button" onClick={() => { setEditingHotelId(""); setHotelForm(emptyHotel); }}>Cancel</button>}</div>
+                  </form>
+                  <form className="account-panel d-block hotels-form" onSubmit={handleSaveRoom}>
+                    <div className="hotels-section-heading"><div><span className="eyebrow">Step 2</span><h2>{editingRoomId ? "Edit room type" : "Add room type"}</h2></div></div>
+                    <label className="d-block mb-3">Hotel<select className="form-select mt-2" required value={selectedHotelId} onChange={(event) => { setSelectedHotelId(event.target.value); setEditingRoomId(""); setRoomForm(emptyRoom); }}><option value="">Choose a hotel</option>{hotels.filter((hotel) => !hotel.deleted_at).map((hotel) => <option key={hotel.id} value={hotel.id}>{hotel.name}</option>)}</select></label>
+                    <label className="d-block mb-3">Room type name<input className="form-control mt-2" required maxLength={120} value={roomForm.name} onChange={(event) => setRoomForm({ ...roomForm, name: event.target.value })} placeholder="Example: Deluxe twin" /></label>
+                    <label className="d-block mb-3">Description<textarea className="form-control mt-2" rows={2} maxLength={3000} value={roomForm.description} onChange={(event) => setRoomForm({ ...roomForm, description: event.target.value })} /></label>
+                    <div className="row g-2 mb-3"><div className="col-6"><label className="d-block">Maximum guests<input className="form-control mt-2" type="number" min="1" max="20" required value={roomForm.max_guests} onChange={(event) => setRoomForm({ ...roomForm, max_guests: event.target.value })} /></label></div><div className="col-6"><label className="d-block">Available rooms<input className="form-control mt-2" type="number" min="1" required value={roomForm.quantity} onChange={(event) => setRoomForm({ ...roomForm, quantity: event.target.value })} /></label></div></div>
+                    <label className="d-block mb-3">Nightly rate ({selectedConference?.currency || "USD"})<input className="form-control mt-2" type="number" min="0" step="0.01" required value={roomForm.nightly_fee} onChange={(event) => setRoomForm({ ...roomForm, nightly_fee: event.target.value })} /></label>
+                    <label className="d-flex gap-2 mb-3"><input type="checkbox" checked={roomForm.is_active} onChange={(event) => setRoomForm({ ...roomForm, is_active: event.target.checked })} /><span>Available for requests</span></label>
+                    <div className="d-flex flex-wrap gap-2"><button className="btn btn-primary" type="submit" disabled={isSaving || !selectedHotelId}>{isSaving ? "Saving..." : editingRoomId ? "Save room type" : "Add room type"}</button>{editingRoomId && <button className="btn btn-outline-secondary" type="button" onClick={() => { setEditingRoomId(""); setRoomForm(emptyRoom); }}>Cancel</button>}</div>
                   </form>
                 </div>
-              </section>
-              <section className="col-lg-7">
-                <div className="account-panel d-block h-100">
-                  <h2 className="h4">Hotels and rooms</h2>
-                  {hotels.length === 0 ? <p className="text-secondary mb-0">No hotels added for this conference.</p> : (
-                    <div className="d-grid gap-3">
-                      {hotels.map((hotel) => (
-                        <article className="border rounded-3 p-3" key={hotel.id}>
-                          <div className="d-flex justify-content-between gap-2">
-                            <div><h3 className="h5 mb-1">{hotel.name} {hotel.deleted_at && <span className="role-tag">archived</span>}</h3><p className="text-secondary mb-2">{hotel.address}</p></div>
-                            <div className="d-flex gap-2">{!hotel.deleted_at && <><button className="btn btn-sm btn-outline-primary" type="button" onClick={() => editHotel(hotel)}>Edit</button><button className="btn btn-sm btn-outline-danger" type="button" disabled={savingId === hotel.id} onClick={() => handleArchiveHotel(hotel)}>Archive</button></>}</div>
-                          </div>
-                          {hotel.rooms?.length ? <div className="d-grid gap-2 mt-2">{hotel.rooms.map((room) => (
-                            <div className="border-top pt-2 d-flex justify-content-between gap-2" key={room.id}>
-                              <div><strong>{room.name}</strong> · {room.quantity} rooms · up to {room.max_guests} guests · {formatFee(room.nightly_fee_minor, selectedConference?.currency)} / night {room.deleted_at && <span className="role-tag">archived</span>}</div>
-                              <div className="d-flex gap-2 flex-shrink-0">{!room.deleted_at && <><button className="btn btn-sm btn-outline-primary" type="button" onClick={() => editRoom(hotel, room)}>Edit</button><button className="btn btn-sm btn-outline-danger" type="button" disabled={savingId === room.id} onClick={() => handleArchiveRoom(hotel, room)}>Archive</button></>}</div>
-                            </div>
-                          ))}</div> : <p className="small text-secondary mt-2 mb-0">No room types added.</p>}
-                        </article>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </section>
+                <section className="hotels-library">
+                  <div className="hotels-section-heading"><div><span className="eyebrow">Partner inventory</span><h2>Hotels & rooms</h2></div><span className="role-tag">{visibleHotels.length} shown</span></div>
+                  <div className="hotels-filter-bar"><label>Search hotels<input className="form-control mt-1" value={hotelSearch} onChange={(event) => setHotelSearch(event.target.value)} placeholder="Name, address or details" /></label></div>
+                  {!hotels.length ? <div className="account-panel d-block hotels-empty"><h3>Add the first hotel</h3><p>Create the hotel first, then add room types and rates.</p></div> : !visibleHotels.length ? <div className="account-panel d-block hotels-empty"><h3>No matching hotels</h3><p>Clear the search to show all partner hotels.</p></div> : <div className="hotels-list">{visibleHotels.map((hotel) => <article className="account-panel d-block hotel-card" key={hotel.id}><div className="hotel-card-heading"><div><span className={`role-tag ${hotel.deleted_at ? "status-cancelled" : hotel.is_active ? "status-published" : ""}`}>{hotel.deleted_at ? "Archived" : hotel.is_active ? "Active" : "Inactive"}</span><h3>{hotel.name}</h3><p>{hotel.address}</p></div>{!hotel.deleted_at && <div className="d-flex gap-2"><button className="btn btn-sm btn-outline-primary" type="button" onClick={() => editHotel(hotel)}>Edit</button><button className="btn btn-sm btn-outline-danger" type="button" disabled={savingId === hotel.id} onClick={() => handleArchiveHotel(hotel)}>Archive</button></div>}</div>{hotel.description && <p className="hotel-description">{hotel.description}</p>}
+                    <div className="hotel-room-list">{!hotel.rooms?.length ? <p className="hotel-room-empty">No room types added yet.</p> : hotel.rooms.map((room) => <div className="hotel-room-row" key={room.id}><div><strong>{room.name}</strong><p>{room.quantity} rooms · up to {room.max_guests} guests · {formatFee(room.nightly_fee_minor, selectedConference?.currency)} / night</p><span className={room.deleted_at ? "hotel-room-inactive" : room.is_active ? "hotel-room-active" : "hotel-room-inactive"}>{room.deleted_at ? "Archived" : room.is_active ? "Available" : "Inactive"}</span></div>{!room.deleted_at && <div className="d-flex gap-2"><button className="btn btn-sm btn-outline-primary" type="button" onClick={() => editRoom(hotel, room)}>Edit</button><button className="btn btn-sm btn-outline-danger" type="button" disabled={savingId === room.id} onClick={() => handleArchiveRoom(hotel, room)}>Archive</button></div>}</div>)}</div>
+                  </article>)}</div>}
+                </section>
+              </div>
             </div>
-
-            <section className="account-panel d-block">
-              <h2 className="h4">Reservation requests</h2>
-              {reservations.length === 0 ? <p className="text-secondary mb-0">Delegate requests will appear here.</p> : (
-                <div className="d-grid gap-3">
-                  {reservations.map((reservation) => (
-                    <article className="border rounded-3 p-3" key={reservation.id}>
-                      <div className="d-flex flex-wrap justify-content-between gap-3">
-                        <div>
-                          <span className={`role-tag ${reservation.status === "approved" ? "status-published" : reservation.status === "rejected" ? "status-cancelled" : ""}`}>{reservation.status}</span>
-                          <h3 className="h5 mt-2 mb-1">{reservation.hotel.name} · {reservation.room.name}</h3>
-                          <p className="mb-1">{reservation.delegate.name} ({reservation.delegate.email}) · {reservation.guest_count} guest(s), {reservation.room_count} room(s)</p>
-                          <p className="small text-secondary mb-0">{reservation.check_in} to {reservation.check_out} · {formatFee(reservation.fee_minor, reservation.currency)}</p>
-                          {reservation.decision_notes && <p className="text-secondary mt-2 mb-0">{reservation.decision_notes}</p>}
-                        </div>
-                        {reservation.status === "submitted" && <div className="d-flex align-items-start gap-2"><button className="btn btn-sm btn-primary" disabled={savingId === reservation.id} onClick={() => handleDecision(reservation, "approved")}>Approve</button><button className="btn btn-sm btn-outline-danger" disabled={savingId === reservation.id} onClick={() => handleDecision(reservation, "rejected")}>Reject</button></div>}
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
+            <section hidden={activeTab !== "reservations"}>
+              <div className="hotels-section-heading"><div><span className="eyebrow">Delegate requests</span><h2>Room reservations</h2></div><span className="role-tag">{visibleReservations.length} shown</span></div>
+              <p className="small text-secondary">Approval reserves a request in the workflow. Availability, saved room quotes and actual hotel/payment records remain separate operational steps.</p>
+              <div className="hotels-filter-bar"><label>Search requests<input className="form-control mt-1" value={reservationSearch} onChange={(event) => setReservationSearch(event.target.value)} placeholder="Delegate, hotel or room" /></label><label>Status<select className="form-select mt-1" value={reservationStatus} onChange={(event) => setReservationStatus(event.target.value)}><option value="all">All statuses</option><option value="submitted">Waiting review</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label></div>
+              {!reservations.length ? <div className="account-panel d-block hotels-empty"><h3>No reservation requests yet</h3><p>Submitted delegate requests will appear here.</p></div> : !visibleReservations.length ? <div className="account-panel d-block hotels-empty"><h3>No matching requests</h3><p>Change the status or search text.</p></div> : <div className="hotel-reservations-list">{visibleReservations.map((reservation) => <article className="account-panel d-block hotel-reservation-card" key={reservation.id}><div className="hotel-reservation-heading"><div><span className={`role-tag ${reservation.status === "approved" ? "status-published" : reservation.status === "rejected" ? "status-cancelled" : ""}`}>{reservation.status}</span><h3>{reservation.hotel?.name} · {reservation.room?.name}</h3><p>{reservation.delegate?.name} · {reservation.delegate?.email}</p></div><strong>{formatFee(reservation.fee_minor, reservation.currency)}</strong></div><div className="hotel-reservation-meta"><span><b>{reservation.guest_count}</b> guests</span><span><b>{reservation.room_count}</b> rooms</span><span>{reservation.check_in} → {reservation.check_out}</span></div>{reservation.decision_notes && <p className="hotel-decision-feedback"><strong>Decision feedback:</strong> {reservation.decision_notes}</p>}{reservation.status === "submitted" && <div className="hotel-reservation-actions"><button className="btn btn-primary" disabled={savingId === reservation.id} onClick={() => handleDecision(reservation, "approved")}>Approve request</button><label>Rejection reason (required)<textarea className="form-control mt-1" rows={2} maxLength={5000} value={rejectionReasons[reservation.id] || ""} onChange={(event) => setRejectionReasons((current) => ({ ...current, [reservation.id]: event.target.value }))} placeholder="At least 10 characters" /></label><button className="btn btn-outline-danger" disabled={savingId === reservation.id} onClick={() => handleDecision(reservation, "rejected")}>Reject request</button></div>}</article>)}</div>}
             </section>
-          </>
-        )}
+          </>}
       </section>
     </main>
   );

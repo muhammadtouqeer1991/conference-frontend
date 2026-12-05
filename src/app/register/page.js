@@ -36,14 +36,14 @@ export default function RegisterPage() {
           <>
             <span className="eyebrow">ACCOUNT CREATED</span>
             <h1 id="auth-title">You’re ready to sign in</h1>
-            <p className="auth-intro">Your attendee account has been created. Sign in to find an event, register, review your payment status, open your QR pass and follow your schedule.</p>
+            <p className="auth-intro">Your account is ready. Sign in to find an event and submit applications. The speaker role is added only after organizer approval.</p>
             <Link className="btn btn-primary btn-lg w-100" href={loginPath}>Continue to sign in</Link>
           </>
         ) : (
           <>
-        <span className="eyebrow">ATTENDEE ACCOUNT</span>
-        <h1 id="auth-title">Create your attendee account</h1>
-        <p className="auth-intro">Sign up to attend conferences, manage registrations, use your QR pass, view schedules and meals, and receive your certificate.</p>
+        <span className="eyebrow">ACCOUNT</span>
+        <h1 id="auth-title">Create your account</h1>
+        <p className="auth-intro">Create a normal account first, then submit event, registration or speaker applications. Speaker access is granted only after approval.</p>
         <div className="form-flow-note mb-4">Company admin accounts are created as normal users first, then assigned to a company by the platform Super Admin. Public signup cannot grant admin permissions.</div>
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
         <form onSubmit={handleSubmit}>

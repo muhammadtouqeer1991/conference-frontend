@@ -22,6 +22,11 @@
 .event-auth .home-nav-actions a[aria-current="page"]:not(.btn) { color: #ffad76; text-decoration: underline; text-underline-offset: 6px; }
 .event-auth .home-nav-actions .btn[aria-current="page"] { box-shadow: 0 0 0 2px #121212, 0 0 0 3px #ffad76; }
 .event-auth-footer { text-align: center; color: #69615b; font-size: 10px; padding-bottom: 30px; }
+.event-auth-card h1 { font-size: 30px; }
+.event-auth-card .auth-intro { font-size: 13px; line-height: 1.7; }
+.event-auth-card .form-label { font-size: 12px; }
+.event-auth-card .form-control { font-size: 13px; }
+.event-auth-card .btn { font-size: 13px; }
 @media (max-width: 991.98px) {
   .event-auth-story { padding: 35px; }
   .event-auth .event-auth-card { padding: 35px; }

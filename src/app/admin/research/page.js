@@ -178,13 +178,15 @@ export default function ResearchReviewPage() {
         <Link className="btn btn-outline-secondary" href="/admin">Dashboard</Link>
       </header>
       <section className="workspace-content container">
-        <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <header className="research-page-heading">
           <div>
-            <span className="eyebrow">SCIENTIFIC PROGRAM</span>
-            <h1>Review research</h1>
-            <p className="text-secondary mb-0">Assign eligible reviewers, collect feedback, and record committee decisions.</p>
+            <span className="eyebrow">Scientific operations</span>
+            <h1>Abstracts & peer review</h1>
+            <p>Receive conference abstracts, assign qualified reviewers, and record final scientific decisions.</p>
           </div>
-          <div className="d-flex flex-wrap gap-2">
+          <Link className="btn btn-outline-secondary" href="/admin/publications">Prepare abstract books & proceedings</Link>
+        </header>
+        <div className="research-event-scope">
             <div>
               <label className="form-label" htmlFor="research-organization">Event team</label>
               <select id="research-organization" className="form-select" value={organizationId} onChange={(event) => {
@@ -211,16 +213,23 @@ export default function ResearchReviewPage() {
                 {conferences.map((conference) => <option value={conference.id} key={conference.id}>{conference.name}</option>)}
               </select>
             </div>
-          </div>
         </div>
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
         {notice && <div className="alert alert-success" role="status">{notice}</div>}
+        {!isLoading && conferenceId && (
+          <div className="research-summary" aria-label="Abstract workflow summary">
+            <article><span>01</span><div><small>Submitted</small><strong>{abstracts.filter((item) => item.status === "submitted").length}</strong></div></article>
+            <article><span>02</span><div><small>Under review</small><strong>{abstracts.filter((item) => item.status === "under_review").length}</strong></div></article>
+            <article><span>03</span><div><small>Accepted</small><strong>{abstracts.filter((item) => item.status === "accepted").length}</strong></div></article>
+            <article><span>04</span><div><small>Needs action</small><strong>{abstracts.filter((item) => ["revision_requested", "rejected"].includes(item.status)).length}</strong></div></article>
+          </div>
+        )}
 
         {organizations.length === 0 && !isLoading ? (
           <div className="account-panel"><div><h2>No organization access</h2><p>Your account does not have a research review workspace.</p></div></div>
         ) : (
           <>
-            <form className="d-flex flex-wrap gap-2 mb-3" onSubmit={(event) => {
+            <form className="research-filter-bar" onSubmit={(event) => {
               event.preventDefault();
               const nextSearch = search.trim();
               if (nextSearch === submittedSearch) return;
@@ -253,7 +262,7 @@ export default function ResearchReviewPage() {
             {isLoading ? (
               <div className="dashboard-loading"><span className="spinner-border text-primary" role="status" /><p>Loading abstracts...</p></div>
             ) : abstracts.length === 0 ? (
-              <div className="account-panel"><div><h2>No abstracts found</h2><p>Submitted scientific abstracts for this conference will appear here.</p></div></div>
+              <div className="account-panel d-block research-abstract-card"><span className="eyebrow">Ready for submissions</span><h2>{conferenceId ? "No abstracts match this view" : "Choose an event to begin"}</h2><p>{conferenceId ? "No submissions are available for the selected status or search. Clear the filter or wait for authors to submit abstracts." : "Select an event team and event above. Submitted abstracts and assigned peer reviews will appear here."}</p>{conferenceId && <Link className="btn btn-outline-primary" href={`/admin/conferences`}>Review event setup</Link>}</div>
             ) : (
               <div className="d-grid gap-3">
                 {abstracts.map((abstract) => {
@@ -263,11 +272,11 @@ export default function ResearchReviewPage() {
                   const decided = ["accepted", "rejected", "revision_requested"].includes(abstract.status);
 
                   return (
-                    <article className="account-panel d-block" key={abstract.id}>
-                      <div className="d-flex flex-wrap justify-content-between gap-2">
+                    <article className="account-panel d-block research-abstract-card" key={abstract.id}>
+                      <div className="research-abstract-heading">
                         <div>
-                          <span className="role-tag">{abstract.status.replaceAll("_", " ")}</span>
-                          <h2 className="mt-2">{abstract.title}</h2>
+                          <span className={`role-tag research-status-${abstract.status}`}>{abstract.status.replaceAll("_", " ")}</span>
+                          <h2>{abstract.title}</h2>
                           <p className="text-secondary mb-1">{abstract.reference} · {abstract.author?.name} ({abstract.author?.email})</p>
                           <p className="small text-secondary">{formatStudyType(abstract.study_type)} · Presenting author: {abstract.presenting_author} · Submitted {new Date(abstract.submitted_at).toLocaleString()}</p>
                         </div>

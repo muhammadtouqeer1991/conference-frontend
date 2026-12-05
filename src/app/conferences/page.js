@@ -24,6 +24,7 @@ export default function PublicConferencesPage() {
   const [submittedSearch, setSubmittedSearch] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [categoryFilter, setCategoryFilter] = useState("all");
 
   useEffect(() => {
     let active = true;
@@ -56,23 +57,31 @@ export default function PublicConferencesPage() {
     setSubmittedSearch(nextSearch);
   }
 
+  const categories = [...new Set(conferences.map((conference) => conference.category?.name).filter(Boolean))];
+  const visibleConferences = categoryFilter === "all"
+    ? conferences
+    : conferences.filter((conference) => conference.category?.name === categoryFilter);
+
+  function eventStatus(conference) {
+    return conference.status === "published"
+      ? { label: "Open", className: "live" }
+      : { label: "Upcoming", className: "upcoming" };
+  }
+
   return (
     <div className="organization-home public-events">
       <a className="home-skip-link" href="#public-events-content">Skip to events</a>
       <EventSiteHeader />
       <main className="workspace-content public-events-content container" id="public-events-content">
-        <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-          <div>
-            <span className="eyebrow">BROWSE EVENTS</span>
-            <h1>Medical conferences</h1>
-            <p className="text-secondary mb-0">Find a medical event and view its dates, fees, and registration details.</p>
-          </div>
-          <form className="public-events-search d-flex gap-2" onSubmit={handleSearch}>
+        <header className="public-conferences-heading">
+          <div><span className="eyebrow">Upcoming medical events</span><h1>Discover conferences</h1></div>
+          <form className="public-events-search" onSubmit={handleSearch}>
             <label className="visually-hidden" htmlFor="conference-search">Search conferences</label>
-            <input id="conference-search" className="form-control" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search events" />
+            <AppIcon name="calendar-days" />
+            <input id="conference-search" className="form-control" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search event or organizer" />
             <button className="btn btn-primary" type="submit">Search</button>
           </form>
-        </div>
+        </header>
 
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
         {isLoading ? (
@@ -86,27 +95,17 @@ export default function PublicConferencesPage() {
             </div>
           </div>
         ) : (
-          <div className="row g-3">
-            {conferences.map((conference) => (
-              <div className="col-md-6 col-xl-4" key={conference.id}>
-                <article className="account-panel h-100 d-flex flex-column align-items-start">
-                  <span className="role-tag mb-3">{conference.category?.name || "Medical conference"}</span>
-                  <p className="event-organizer-label">Organized by <strong>{conference.organization?.name}</strong></p>
-                  <h2>{conference.name}</h2>
-                  <p className="text-secondary mb-2">
-                    <AppIcon name="calendar-days" className="me-2" />
-                    {formatDate(conference.starts_at)}
-                  </p>
-                  {conference.venue && (
-                    <p className="text-secondary">{conference.venue.name} · {conference.venue.city}</p>
-                  )}
-                  <Link className="btn btn-outline-secondary mt-auto" href={`/conferences/${encodeURIComponent(conference.slug)}`}>
-                    View event <AppIcon name="arrow-right" className="ms-2" />
-                  </Link>
-                </article>
-              </div>
-            ))}
-          </div>
+          <>
+            {categories.length > 1 && <div className="public-conference-category-filter"><button type="button" className={categoryFilter === "all" ? "active" : ""} onClick={() => setCategoryFilter("all")}>All events</button>{categories.map((category) => <button type="button" key={category} className={categoryFilter === category ? "active" : ""} onClick={() => setCategoryFilter(category)}>{category}</button>)}</div>}
+            {visibleConferences.length === 0 ? <div className="public-conferences-empty"><AppIcon name="calendar-days" /><h2>No matching events</h2><p>Choose another category or clear the search.</p></div> : <div className="public-conference-card-grid">{visibleConferences.map((conference) => {
+              const status = eventStatus(conference);
+              return <article className="public-conference-card" key={conference.id}>
+                <div className="public-conference-card-top"><span className={`public-conference-status ${status.className}`}>{status.label}</span><span className="public-conference-category">{conference.category?.name || "Medical conference"}</span></div>
+                <div className="public-conference-card-body"><p className="event-organizer-label">Organized by <strong>{conference.organization?.name}</strong></p><h2>{conference.name}</h2><div className="public-conference-card-meta"><span><AppIcon name="calendar-days" /><strong>{formatDate(conference.starts_at)}</strong></span>{conference.venue && <span><AppIcon name="location-dot" /><strong>{conference.venue.name}{conference.venue.city ? `, ${conference.venue.city}` : ""}</strong></span>}</div></div>
+                <div className="public-conference-card-actions"><Link className="btn btn-primary" href={`/conferences/${encodeURIComponent(conference.slug)}`}>View event <AppIcon name="arrow-right" /></Link><Link className="public-conference-register-link" href={`/conferences/${encodeURIComponent(conference.slug)}/register`}>Register</Link></div>
+              </article>;
+            })}</div>}
+          </>
         )}
       </main>
     </div>

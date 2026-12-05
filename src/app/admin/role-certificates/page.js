@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import AdminEventScope, { useAdminEventScope } from "@/components/AdminEventScope";
 import { api } from "@/services/api";
-import { getAllRecords, eventPath } from "@/services/admin-events";
+import { eventPath } from "@/services/admin-events";
 import { getApiError } from "@/services/auth";
 import {
   emailRoleCertificate,
@@ -37,6 +37,11 @@ function RoleCertificatesWorkspace({ scope }) {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [activeTab, setActiveTab] = useState("eligible");
+  const [issueId, setIssueId] = useState("");
+  const [revokeId, setRevokeId] = useState("");
+  const [emailId, setEmailId] = useState("");
+  const [revokeReasons, setRevokeReasons] = useState({});
   const canManage = scope.can("certificates.manage");
   const canManageSponsors = scope.can("sponsors.manage");
   const base = scope.eventId ? eventPath(scope.teamId, scope.eventId) : "";
@@ -56,14 +61,13 @@ function RoleCertificatesWorkspace({ scope }) {
     setTemplates(configuration.data.data.templates);
     setCertificates(history.data);
     setSources({ speaker: speakers, faculty, sponsor: sponsors });
-    setTemplateId("");
     setLoaded(true);
   }
 
   useEffect(() => {
     if (!base || !canManage) return undefined;
     let active = true;
-    loadData().then((data) => { if (active) applyData(data); })
+    loadData().then((data) => { if (active && data) applyData(data); })
       .catch((failure) => { if (active) setError(getApiError(failure)); })
       .finally(() => { if (active) setLoaded(true); });
     return () => { active = false; };
@@ -81,6 +85,7 @@ function RoleCertificatesWorkspace({ scope }) {
     try {
       const certificate = await issueRoleCertificate(scope.teamId, scope.eventId, type, source.source_id, templateId);
       setNotice(`${titles[type]} certificate ${certificate.certificate_number} issued to ${certificate.recipient_name}.`);
+      setIssueId("");
       await reload();
     } catch (failure) {
       setError(getApiError(failure));
@@ -90,17 +95,18 @@ function RoleCertificatesWorkspace({ scope }) {
   }
 
   async function revoke(certificate) {
-    const reason = window.prompt(`Why are you revoking ${certificate.certificate_number}?`);
-    if (reason === null) return;
-    if (reason.trim().length < 10) {
+    const reason = revokeReasons[certificate.id]?.trim() || "";
+    if (reason.length < 10) {
       setError("Enter a revocation reason of at least 10 characters.");
       return;
     }
     setBusy(certificate.id);
     setError("");
+    setNotice("");
     try {
-      await revokeRoleCertificate(scope.teamId, scope.eventId, certificate.id, reason.trim());
+      await revokeRoleCertificate(scope.teamId, scope.eventId, certificate.id, reason);
       setNotice(`Certificate ${certificate.certificate_number} revoked.`);
+      setRevokeId("");
       await reload();
     } catch (failure) {
       setError(getApiError(failure));
@@ -110,70 +116,69 @@ function RoleCertificatesWorkspace({ scope }) {
   }
 
   async function send(certificate) {
-    if (!window.confirm(`Send or re-send ${certificate.certificate_number} to the certificate owner's account email using the configured mail transport?`)) return;
     setBusy(certificate.id);
     setError("");
     setNotice("");
     try {
       const result = await emailRoleCertificate(scope.teamId, scope.eventId, certificate.id);
       setNotice(`Email ${result.status}.`);
+      setEmailId("");
+      await reload();
     } catch (failure) {
       setError(getApiError(failure));
+      try { await reload(); } catch (reloadFailure) { setError(getApiError(reloadFailure)); }
     } finally {
-      try { await reload(); }
-      catch (failure) { setError(getApiError(failure)); }
       setBusy("");
     }
   }
 
   const choices = sources[type] || [];
   const availableTemplates = templates.filter((template) => template.is_active && template.certificate_type === type);
-  return <main className="workspace-page">
-    <header className="workspace-header"><Link href="/admin">Dashboard</Link><Link href="/admin/certificates">Delegate certificates</Link><Link href="/admin/certificate-templates">Templates & credits</Link></header>
-    <section className="workspace-content container">
-      <h1>Speaker, faculty & sponsor certificates</h1>
-      <p className="text-secondary">Certificates are issued only after the event ends. Speakers need an approved account-linked application and a published session. Faculty need an accepted chair/moderator duty. Sponsors need an approved booking with a verified paid invoice. Email is sent only after an organizer explicitly confirms; account email is used, not sponsor contact email.</p>
-      <AdminEventScope scope={scope} disabled={Boolean(busy)} />
-      {error && <p className="alert alert-danger mt-3" role="alert">{error}</p>}
-      {notice && <p className="alert alert-success mt-3" role="status">{notice}</p>}
-      {!scope.loading && scope.teamId && !canManage && <p role="alert">You need Manage certificates permission for this event team.</p>}
-      {base && canManage && <>
-        <form className="account-panel d-block mt-4" onSubmit={(event) => event.preventDefault()}>
-          <h2 className="h4">Eligible recipients</h2>
-          <label className="d-block mb-3">Certificate type<select className="form-select mt-1" value={type} onChange={(event) => { setType(event.target.value); setTemplateId(""); }}>
-            {certificateTypes.filter(([value]) => value !== "sponsor" || canManageSponsors).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
-          </select></label>
-          <label className="d-block mb-3">Template<select className="form-select mt-1" value={templateId} onChange={(event) => setTemplateId(event.target.value)}>
-            <option value="">Standard {titles[type]} certificate</option>{availableTemplates.map((template) => <option value={template.id} key={template.id}>{template.name}</option>)}
-          </select></label>
-          {!loaded ? <p role="status">Loading eligibility and certificate history...</p> : !choices.length ?
-            <p>No eligible {titles[type].toLowerCase()} sources. Confirm event completion and current source/payment status.</p> :
-            <div className="table-responsive"><table className="table align-middle"><thead><tr><th>Recipient</th><th>Eligible source</th><th>Sessions / evidence</th><th /></tr></thead>
-              <tbody>{choices.map((source) => <tr key={source.source_id}>
-                <td>{source.recipient_name}</td><td>{source.source_label}</td>
-                <td>{source.session_names?.length ? source.session_names.join(", ") : type === "sponsor" ? "Approved + verified paid booking" : "Accepted event duty"}</td>
-                <td className="text-end"><button className="btn btn-primary btn-sm" disabled={Boolean(busy)} onClick={() => issue(source)}>Issue {titles[type].toLowerCase()} certificate</button></td>
-              </tr>)}</tbody>
-            </table></div>}
-          {type === "sponsor" && !canManageSponsors && <p role="alert">Manage sponsors permission is also required for sponsor certificates.</p>}
-          <p className="small text-secondary mb-0">Email uses the account owner&apos;s address only. The booking&apos;s separate business contact email is not used. A real email transport must be configured; log/array mailers are rejected as not delivered.</p>
-        </form>
+  const validCount = certificates.filter((certificate) => certificate.status === "valid").length;
+  const revokedCount = certificates.filter((certificate) => certificate.status !== "valid").length;
+  const templateHref = `/admin/certificate-templates?organizationId=${encodeURIComponent(scope.teamId)}&conferenceId=${encodeURIComponent(scope.eventId)}`;
+  const issueHref = `/admin/certificates?organizationId=${encodeURIComponent(scope.teamId)}&conferenceId=${encodeURIComponent(scope.eventId)}`;
 
-        <section className="mt-4"><h2 className="h4">Role certificate history & email outcomes</h2>
-          {!certificates.length ? <p>No role certificates have been issued.</p> : <div className="d-grid gap-3">{certificates.map((certificate) => <article className="account-panel d-block" key={certificate.id}>
-            <span className={`role-tag ${certificate.status === "valid" ? "status-published" : "status-cancelled"}`}>{certificate.status}</span>
-            <h3 className="h5 mt-2">{certificate.display_snapshot.role_label} / {certificate.recipient_name} / v{certificate.version}</h3>
-            <p>{certificate.conference_name} / {certificate.certificate_number} / issued {new Date(certificate.issued_at).toLocaleString()}</p>
-            <p>{certificate.display_snapshot.proposed_title || certificate.display_snapshot.company_name || certificate.display_snapshot.package_name || certificate.display_snapshot.session_title || ""}</p>
-            <div className="d-flex flex-wrap gap-2"><Link href={`/certificates/verify/${certificate.verification_code}`}>Public verification</Link>
-              {certificate.status === "valid" && <button className="btn btn-outline-primary btn-sm" disabled={Boolean(busy)} onClick={() => send(certificate)}>Send / re-send email</button>}
-              {certificate.status === "valid" && <button className="btn btn-outline-danger btn-sm" disabled={Boolean(busy)} onClick={() => revoke(certificate)}>Revoke</button>}
-            </div>
-            {certificate.delivery_attempts?.length > 0 && <ul className="small mt-3 mb-0">{certificate.delivery_attempts.map((attempt, index) =>
-              <li key={`${attempt.created_at}-${index}`}>Email {attempt.status}{attempt.sent_at ? ` / sent ${new Date(attempt.sent_at).toLocaleString()}` : ""}{attempt.failure_code ? ` / ${attempt.failure_code}` : ""}</li>)}</ul>}
-            {certificate.revocation_reason && <p className="small text-secondary mt-2 mb-0">Revocation reason: {certificate.revocation_reason}</p>}
+  return <main className="workspace-page">
+    <header className="workspace-header"><Link href="/admin">Dashboard</Link><Link href={issueHref}>Delegate certificates</Link><Link href={templateHref}>Templates & credits</Link></header>
+    <section className="workspace-content container">
+      <header className="role-certificate-page-heading"><div><span className="eyebrow">Role awards</span><h1>Speaker, faculty & sponsor certificates</h1><p>Issue final certificates only after event and source eligibility are verified.</p></div><Link className="btn btn-outline-primary" href={templateHref}>Manage certificate designs</Link></header>
+      <AdminEventScope scope={scope} disabled={Boolean(busy)} />
+      {error && <p className="alert alert-danger" role="alert">{error}</p>}
+      {notice && <p className="alert alert-success" role="status">{notice}</p>}
+      {!scope.loading && scope.teamId && !canManage && <p className="alert alert-danger" role="alert">Manage certificates permission is required for this event team.</p>}
+      {base && canManage && <>
+        <div className="role-certificate-summary">
+          <article><span>01</span><div><small>Speaker recipients</small><strong>{sources.speaker.length}</strong></div></article>
+          <article><span>02</span><div><small>Faculty recipients</small><strong>{sources.faculty.length}</strong></div></article>
+          <article><span>03</span><div><small>Sponsor recipients</small><strong>{sources.sponsor.length}</strong></div></article>
+          <article><span>04</span><div><small>Valid / revoked</small><strong>{validCount} / {revokedCount}</strong></div></article>
+        </div>
+        <nav className="role-certificate-tabs" aria-label="Role certificate sections">
+          <button type="button" className={activeTab === "eligible" ? "active" : ""} aria-current={activeTab === "eligible" ? "page" : undefined} onClick={() => setActiveTab("eligible")}><span>1</span>Eligible recipients</button>
+          <button type="button" className={activeTab === "history" ? "active" : ""} aria-current={activeTab === "history" ? "page" : undefined} onClick={() => setActiveTab("history")}><span>2</span>Certificate history <b>{certificates.length}</b></button>
+        </nav>
+        {activeTab === "eligible" && <section>
+          <div className="role-certificate-controls"><label>Certificate type<select className="form-select mt-2" value={type} onChange={(event) => { setType(event.target.value); setTemplateId(""); setIssueId(""); }}>{certificateTypes.filter(([value]) => value !== "sponsor" || canManageSponsors).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label><label>Certificate template<select className="form-select mt-2" value={templateId} onChange={(event) => setTemplateId(event.target.value)}><option value="">Standard {titles[type]} certificate</option>{availableTemplates.map((template) => <option value={template.id} key={template.id}>{template.name}</option>)}</select></label></div>
+          <div className="role-certificate-section-heading"><div><span className="eyebrow">Verified sources</span><h2>Eligible {titles[type].toLowerCase()} recipients</h2></div><span className="role-tag">{choices.length} found</span></div>
+          {!loaded ? <p role="status">Loading eligibility and certificate history...</p> : type === "sponsor" && !canManageSponsors ? <div className="account-panel d-block role-certificate-empty"><h3>Sponsor permission required</h3><p>Manage sponsors permission is required before viewing or issuing sponsor certificates.</p></div> : !choices.length ? <div className="account-panel d-block role-certificate-empty"><h3>No eligible recipients</h3><p>Confirm the event end date and current speaker, faculty or sponsor eligibility. Sponsor certificates also require a verified paid invoice.</p></div> : <div className="role-certificate-recipient-list">{choices.map((source) => <article className="account-panel d-block role-certificate-recipient" key={source.source_id}>
+            <div className="role-certificate-recipient-heading"><div><span className="role-tag status-published">Eligible</span><h3>{source.recipient_name}</h3><p>{source.source_label}</p></div><span className="role-certificate-source">{source.session_names?.length ? source.session_names.join(", ") : type === "sponsor" ? "Approved + verified paid booking" : "Accepted event duty"}</span></div>
+            {issueId === source.source_id ? <div className="role-certificate-issue-confirm"><span>Confirm this recipient and source evidence before creating a final certificate.</span><div><button className="btn btn-sm btn-primary" disabled={Boolean(busy)} onClick={() => issue(source)}>{busy === source.source_id ? "Issuing..." : "Confirm issue"}</button><button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => setIssueId("")}>Cancel</button></div></div> : <button className="btn btn-primary" type="button" disabled={Boolean(busy)} onClick={() => setIssueId(source.source_id)}>Issue {titles[type].toLowerCase()}</button>}
           </article>)}</div>}
-        </section>
+        </section>}
+        {activeTab === "history" && <section>
+          <div className="role-certificate-section-heading"><div><span className="eyebrow">Award history</span><h2>Issued role certificates</h2></div><span className="role-tag">{certificates.length} total</span></div>
+          {!certificates.length ? <div className="account-panel d-block role-certificate-empty"><h3>No role certificates issued</h3><p>Issued speaker, faculty and sponsor certificates will appear here with verification and email outcomes.</p></div> : <div className="role-certificate-history-list">{certificates.map((certificate) => <article className="account-panel d-block role-certificate-history-card" key={certificate.id}>
+            <div className="role-certificate-history-heading"><div><span className={`role-tag ${certificate.status === "valid" ? "status-published" : "status-cancelled"}`}>{certificate.status}</span><h3>{certificate.recipient_name}</h3><p>{certificate.display_snapshot.role_label} · {certificate.certificate_number}</p></div><Link className="btn btn-sm btn-outline-primary" href={`/certificates/verify/${certificate.verification_code}`}>Public verification</Link></div>
+            <p className="role-certificate-meta">{certificate.conference_name} · Issued {new Date(certificate.issued_at).toLocaleString()} · Version {certificate.version}</p>
+            {certificate.status === "valid" && <div className="role-certificate-actions">
+              {emailId === certificate.id ? <div className="role-certificate-inline-confirm"><span>Send/re-send to the certificate owner&apos;s account email only?</span><div><button className="btn btn-sm btn-outline-primary" disabled={Boolean(busy)} onClick={() => send(certificate)}>Confirm email</button><button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => setEmailId("")}>Cancel</button></div></div> : <button className="btn btn-sm btn-outline-primary" disabled={Boolean(busy)} onClick={() => setEmailId(certificate.id)}>Send / re-send email</button>}
+              {revokeId === certificate.id ? <div className="role-certificate-revoke-confirm"><label>Revocation reason (minimum 10 characters)<textarea className="form-control mt-1" rows={2} maxLength={500} value={revokeReasons[certificate.id] || ""} onChange={(event) => setRevokeReasons((current) => ({ ...current, [certificate.id]: event.target.value }))} /></label><div><button className="btn btn-sm btn-outline-danger" disabled={Boolean(busy)} onClick={() => revoke(certificate)}>Confirm revoke</button><button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => setRevokeId("")}>Cancel</button></div></div> : <button className="btn btn-sm btn-outline-danger" disabled={Boolean(busy)} onClick={() => setRevokeId(certificate.id)}>Revoke</button>}
+            </div>}
+            {certificate.delivery_attempts?.length > 0 && <ul className="role-certificate-delivery-history">{certificate.delivery_attempts.map((attempt, index) => <li key={`${attempt.created_at}-${index}`}>Email {attempt.status}{attempt.sent_at ? ` · sent ${new Date(attempt.sent_at).toLocaleString()}` : ""}{attempt.failure_code ? ` · ${attempt.failure_code}` : ""}</li>)}</ul>}
+            {certificate.revocation_reason && <p className="role-certificate-revoke-note">Revocation reason: {certificate.revocation_reason}</p>}
+          </article>)}</div>}
+        </section>}
       </>}
     </section>
   </main>;

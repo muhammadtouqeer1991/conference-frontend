@@ -26,6 +26,7 @@ function PublicationsWorkspace({ scope }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [activeTab, setActiveTab] = useState("create");
   const allowed = scope.can("conferences.manage") && scope.can("research.review");
   const base = scope.eventId ? eventPath(scope.teamId, scope.eventId) : "";
   const event = scope.events.find((event) => event.id === scope.eventId);
@@ -61,43 +62,75 @@ function PublicationsWorkspace({ scope }) {
       setNotice(kind === "publish" ? "Release published. Public downloads remain subject to event/source eligibility and author consent." : "Publication revoked. Its private immutable history remains; downloaded copies cannot be recalled.");
     });
   }
-  return <main className="workspace-page"><header className="workspace-header"><Link href="/admin">Dashboard</Link><Link href="/admin/research">Research review</Link></header>
+  const draftCount = books.filter((book) => book.status === "draft").length;
+  const publishedCount = books.filter((book) => book.status === "published").length;
+  const revokedCount = books.filter((book) => book.status === "revoked").length;
+  const kindHelp = {
+    abstract_book: "Accepted abstracts that authors have separately consented to publish.",
+    program_book: "Published scientific sessions and their schedule details.",
+    proceedings: "Consented abstracts plus published sessions in one digital release.",
+  };
+  return <main className="workspace-page"><header className="workspace-header"><Link href="/admin">Dashboard</Link><Link href="/admin/research">Abstracts & peer review</Link></header>
     <section className="workspace-content container">
-      <h1>Abstract books, program books & proceedings</h1>
-      <p className="text-secondary">Curated immutable HTML releases, printable through a browser&apos;s Print / Save as PDF. Private research/presentation PDFs and review/contact data are never included. This is not full-paper proceedings or a live schedule.</p>
+      <header className="publications-page-heading">
+        <div><span className="eyebrow">Scientific publications</span><h1>Books & proceedings</h1><p>Create downloadable conference publications from approved, consented content.</p></div>
+        {event && <Link className="btn btn-outline-primary" href={`/conferences/${encodeURIComponent(event.slug)}/publications`}>View public releases</Link>}
+      </header>
       <AdminEventScope scope={scope} disabled={busy} />
-      {event && <Link href={`/conferences/${encodeURIComponent(event.slug)}/publications`}>View public releases</Link>}
-      {error && <p role="alert" className="alert alert-danger mt-3">{error}</p>}{notice && <p role="status" className="alert alert-success mt-3">{notice}</p>}
-      {base && !allowed && <p role="alert">Both Manage conferences and Review research permissions in this event team are required.</p>}
-      {base && allowed && (!loaded && !error ? <p role="status">Loading publication sources/history...</p> : choices && <>
-        <form className="account-panel d-block" onSubmit={generate}>
-          <h2 className="h4">Generate private draft</h2>
-          <fieldset disabled={busy}><legend className="visually-hidden">Publication draft content</legend>
-            <label className="d-block mb-3">Publication kind<select className="form-select" value={form.kind} onChange={(event) => setForm({ ...form, kind: event.target.value, confirmed: false })}>{Object.entries(publicationKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            <label className="d-block mb-3">Publication title<input className="form-control" required maxLength={200} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value, confirmed: false })} /></label>
-            {form.kind !== "program_book" && <fieldset className="mb-3"><legend className="h6">Consented accepted abstracts (up to 500)</legend>{!choices.abstracts.length ? <p>Authors must separately consent in My research before accepted abstracts become selectable.</p> : choices.abstracts.map((abstract) => <label className="d-flex gap-2 mb-2" key={abstract.id}><input type="checkbox" checked={form.abstract_ids.includes(abstract.id)} onChange={(event) => select("abstract_ids", abstract.id, event.target.checked)} />{abstract.title} / {abstract.presenting_author} / {abstract.reference}</label>)}</fieldset>}
-            {form.kind !== "abstract_book" && <fieldset className="mb-3"><legend className="h6">Published sessions (up to 500)</legend>{!choices.sessions.length ? <p>Publish sessions in Event schedule first.</p> : choices.sessions.map((session) => <label className="d-flex gap-2 mb-2" key={session.id}><input type="checkbox" checked={form.session_ids.includes(session.id)} onChange={(event) => select("session_ids", session.id, event.target.checked)} />{session.title} / {new Date(session.starts_at).toLocaleString()}</label>)}</fieldset>}
-            <label className="d-flex gap-2 mb-3"><input type="checkbox" required checked={form.confirmed} onChange={(event) => setForm({ ...form, confirmed: event.target.checked })} />I confirm this selected content for a private immutable draft, not an automatic public release.</label>
-            <button className="btn btn-primary" disabled={!form.confirmed}>Generate draft version</button>
-          </fieldset>
-        </form>
-        <section className="mt-4"><h2 className="h4">Version and release history</h2>
-          {!books.length ? <p>No publication versions yet.</p> : <div className="d-grid gap-3">{books.map((book) => <article className="account-panel d-block" key={book.id}>
-            <h3 className="h5">{book.title} / {publicationKinds[book.kind]} v{book.version}</h3>
-            <p>{book.status} / generated {new Date(book.generated_at).toLocaleString()}{book.published_at ? ` / released ${new Date(book.published_at).toLocaleString()}` : ""}</p>
+      {error && <p role="alert" className="alert alert-danger mt-3">{error}</p>}
+      {notice && <p role="status" className="alert alert-success mt-3">{notice}</p>}
+      {!base && <div className="account-panel d-block publications-empty"><h2>Choose an event</h2><p>Select an event team and event above. Publication sources and release history will load for that event only.</p></div>}
+      {base && !allowed && <p className="alert alert-danger" role="alert">This page requires both Manage conferences and Review research permissions in the selected event team.</p>}
+      {base && allowed && (!loaded && !error ? <p role="status">Loading publication sources and version history...</p> : choices && <>
+        <div className="publications-summary">
+          <article><span>01</span><div><small>Private drafts</small><strong>{draftCount}</strong></div></article>
+          <article><span>02</span><div><small>Published releases</small><strong>{publishedCount}</strong></div></article>
+          <article><span>03</span><div><small>Revoked versions</small><strong>{revokedCount}</strong></div></article>
+          <article><span>04</span><div><small>Eligible abstracts</small><strong>{choices.abstracts.length}</strong></div></article>
+        </div>
+        <nav className="publications-tabs" aria-label="Publication sections">
+          <button type="button" className={activeTab === "create" ? "active" : ""} aria-current={activeTab === "create" ? "page" : undefined} onClick={() => setActiveTab("create")}><span>1</span>Create draft</button>
+          <button type="button" className={activeTab === "history" ? "active" : ""} aria-current={activeTab === "history" ? "page" : undefined} onClick={() => setActiveTab("history")}><span>2</span>Preview & release <b>{books.length}</b></button>
+        </nav>
+        {activeTab === "create" && <div className="publications-create-layout">
+          <form className="account-panel d-block publications-create-form" onSubmit={generate}>
+            <div className="publications-section-heading"><div><span className="eyebrow">Step 1</span><h2>Build a private draft</h2></div><span className="role-tag">Not public</span></div>
+            <fieldset disabled={busy}><legend className="visually-hidden">Publication draft content</legend>
+              <label className="d-block mb-3">Publication type
+                <select className="form-select mt-2" value={form.kind} onChange={(event) => setForm({ ...form, kind: event.target.value, confirmed: false })}>{Object.entries(publicationKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+              </label>
+              <p className="publications-kind-help">{kindHelp[form.kind]}</p>
+              <label className="d-block mb-3">Publication title<input className="form-control mt-2" required maxLength={200} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value, confirmed: false })} placeholder="Example: Conference Abstract Book 2027" /></label>
+              {form.kind !== "program_book" && <fieldset className="publications-source-list"><legend>Accepted & consented abstracts <span>{choices.abstracts.length} available</span></legend>
+                {!choices.abstracts.length ? <p className="publications-source-empty">No eligible abstracts yet. An abstract must be accepted and the author must separately consent in My research.</p> : choices.abstracts.map((abstract) => <label className="publications-source-option" key={abstract.id}><input type="checkbox" checked={form.abstract_ids.includes(abstract.id)} onChange={(event) => select("abstract_ids", abstract.id, event.target.checked)} /><span><strong>{abstract.title}</strong><small>{abstract.presenting_author} · {abstract.reference}</small></span></label>)}
+              </fieldset>}
+              {form.kind !== "abstract_book" && <fieldset className="publications-source-list"><legend>Published sessions <span>{choices.sessions.length} available</span></legend>
+                {!choices.sessions.length ? <p className="publications-source-empty">No published sessions yet. Publish sessions in Event schedule before creating a program book or proceedings.</p> : choices.sessions.map((session) => <label className="publications-source-option" key={session.id}><input type="checkbox" checked={form.session_ids.includes(session.id)} onChange={(event) => select("session_ids", session.id, event.target.checked)} /><span><strong>{session.title}</strong><small>{new Date(session.starts_at).toLocaleString()}</small></span></label>)}
+              </fieldset>}
+              <label className="d-flex gap-2 mb-3 publications-confirm"><input type="checkbox" required checked={form.confirmed} onChange={(event) => setForm({ ...form, confirmed: event.target.checked })} /><span>I confirm the selected content for a private immutable draft. This does not publish it.</span></label>
+              <button className="btn btn-primary" disabled={!form.confirmed}>Generate private draft</button>
+            </fieldset>
+          </form>
+          <aside className="account-panel d-block publications-guide"><span className="eyebrow">Release rules</span><ol><li><strong>Generate a draft</strong><p>The selected content is frozen into a private version.</p></li><li><strong>Download & inspect</strong><p>Preview the HTML in a browser or print/save it as PDF.</p></li><li><strong>Publish separately</strong><p>Publication is not automatic. Revocation requires an explicit reason.</p></li></ol><p className="publications-guide-note">Private PDFs, reviewer comments and contact details are never included.</p></aside>
+        </div>}
+        {activeTab === "history" && <section className="publications-history">
+          <div className="publications-section-heading"><div><span className="eyebrow">Immutable versions</span><h2>Preview & release history</h2></div></div>
+          {!books.length ? <div className="account-panel d-block publications-empty"><h3>No publication versions yet</h3><p>Create a private draft first. It will appear here with download, publish and revoke controls.</p></div> : <div className="publications-history-list">{books.map((book) => <article className="account-panel d-block publication-version-card" key={book.id}>
+            <div className="publication-version-heading"><div><span className={`role-tag publication-status-${book.status}`}>{book.status}</span><h3>{book.title}</h3><p>{publicationKinds[book.kind]} · Version {book.version}</p></div><span className="publication-version-number">v{book.version}</span></div>
+            <p className="text-secondary publication-version-meta">Generated {new Date(book.generated_at).toLocaleString()}{book.published_at ? ` · Published ${new Date(book.published_at).toLocaleString()}` : ""}</p>
             <button className="btn btn-outline-secondary btn-sm" disabled={busy} onClick={() => perform(async () => {
               await downloadScientificDocument({ download_path: `${base}/publications/${encodeURIComponent(book.id)}/download`, original_name: `${book.kind}-v${book.version}.html` });
-              setNotice("Private HTML preview downloaded. Open it in your browser to review or print; it is not a public release.");
-            })}>Download private preview v{book.version}</button>
-            {book.revocation_reason && <p className="mt-2">Revocation: {book.revocation_reason}</p>}
-            {book.status !== "revoked" && <div className="mt-3">
-              <label className="d-block mb-2">Revocation reason for v{book.version}<input className="form-control" minLength={10} maxLength={2000} value={actions[book.id]?.reason || ""} onChange={(event) => setActions({ ...actions, [book.id]: { ...actions[book.id], reason: event.target.value, confirmed: false } })} /></label>
-              <label className="d-flex gap-2 mb-2"><input type="checkbox" disabled={busy} checked={actions[book.id]?.confirmed || false} onChange={(event) => setActions({ ...actions, [book.id]: { ...actions[book.id], confirmed: event.target.checked } })} />I reviewed the private preview and confirm the chosen release/revocation action for v{book.version}.</label>
-              <div className="d-flex flex-wrap gap-2">{book.status === "draft" && <button className="btn btn-primary btn-sm" disabled={busy || !actions[book.id]?.confirmed} onClick={() => mutate(book, "publish")}>Publish release v{book.version}</button>}
+              setNotice("Private HTML preview downloaded. Open it in a browser to review or print; it is not a public release.");
+            })}>Download private preview</button>
+            {book.revocation_reason && <p className="publication-revoke-note">Revocation reason: {book.revocation_reason}</p>}
+            {book.status !== "revoked" && <div className="publication-actions">
+              <label className="d-block">Revocation reason (required to revoke)<input className="form-control mt-2" minLength={10} maxLength={2000} value={actions[book.id]?.reason || ""} onChange={(event) => setActions({ ...actions, [book.id]: { ...actions[book.id], reason: event.target.value, confirmed: false } })} placeholder="At least 10 characters" /></label>
+              <label className="d-flex gap-2 publications-confirm"><input type="checkbox" disabled={busy} checked={actions[book.id]?.confirmed || false} onChange={(event) => setActions({ ...actions, [book.id]: { ...actions[book.id], confirmed: event.target.checked } })} /><span>I reviewed this private preview and confirm the selected action.</span></label>
+              <div className="d-flex flex-wrap gap-2">{book.status === "draft" && <button className="btn btn-primary btn-sm" disabled={busy || !actions[book.id]?.confirmed} onClick={() => mutate(book, "publish")}>Publish version {book.version}</button>}
                 <button className="btn btn-outline-danger btn-sm" disabled={busy || !actions[book.id]?.confirmed || (actions[book.id]?.reason || "").trim().length < 10} onClick={() => mutate(book, "revoke")}>Revoke version {book.version}</button></div>
             </div>}
           </article>)}</div>}
-        </section>
+        </section>}
       </>)}
     </section>
   </main>;

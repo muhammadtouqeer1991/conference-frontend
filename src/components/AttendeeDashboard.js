@@ -53,7 +53,7 @@ export default function AttendeeDashboard({ user }) {
     {
       number: "01",
       title: "Find your event",
-      detail: "Review dates, venue, registration categories and the published program.",
+      detail: "Open event dates, venue and published sessions.",
       state: applied ? "complete" : "current",
       href: applied ? eventPath : "/conferences",
       action: applied ? "Open event details" : "Browse conferences",
@@ -63,8 +63,8 @@ export default function AttendeeDashboard({ user }) {
       number: "02",
       title: registration ? "Registration submitted" : "Submit registration",
       detail: registration
-        ? `${registration.category?.name || "Selected category"} · ${registration.registration_number} · ${registration.status}`
-        : "Choose your category, enter your details and accept the registration terms.",
+        ? `${registration.category?.name || "Delegate"} · ${registration.registration_number}`
+        : "Choose a category and submit your details.",
       state: approved ? "complete" : submitted ? "waiting" : applied ? "review" : "",
       href: applied ? "/my-registrations" : "/conferences",
       action: applied ? "View application" : "Choose an event",
@@ -75,13 +75,9 @@ export default function AttendeeDashboard({ user }) {
       title: registration?.status === "approved" ? "Approval & payment" : "Organizer approval",
       detail: approved
         ? payment === "complete"
-          ? registration.fee_minor === 0
-            ? "Approved. This registration has no fee, so no payment is required for entry."
-            : registration.requires_payment === false
-              ? `Approved. Entry payment is optional; the ${formatMinorMoney(registration.fee_minor, registration.currency)} invoice remains visible separately.`
-              : `Approved. Full payment of ${formatMinorMoney(registration.fee_minor, registration.currency)} has been verified.`
-          : "Approved. Contact the organizing team and provide payment proof for independent verification."
-        : "The organizing team reviews your application before an invoice or pass can proceed.",
+          ? "Approved and payment cleared."
+          : "Approved. Payment verification may still be required."
+        : "Waiting for the organizing team.",
       state: payment === "complete" ? "complete" : approved ? "waiting" : "",
       href: "/my-registrations",
       action: approved && payment === "waiting" ? "Check payment status" : "View approval status",
@@ -90,7 +86,7 @@ export default function AttendeeDashboard({ user }) {
     {
       number: "04",
       title: "Receive your QR pass",
-      detail: passActive ? `${pass.type_label || "Entry pass"} · ${pass.checked_in_at ? "Checked in" : "Active and ready for the event"}` : "Your active pass appears only after approval and applicable payment clearance.",
+      detail: passActive ? `${pass.type_label || "Entry pass"} · ${pass.checked_in_at ? "Checked in" : "Ready for entry"}` : "Available after approval and clearance.",
       state: passActive ? "complete" : approved && payment === "complete" ? "waiting" : "",
       href: passActive ? `/passes/${encodeURIComponent(pass.id)}` : "/my-registrations",
       action: passActive ? "Open digital pass" : "Check my pass",
@@ -99,7 +95,7 @@ export default function AttendeeDashboard({ user }) {
     {
       number: "05",
       title: "Check your schedule",
-      detail: "See published day-wise sessions, halls, timings and speakers for approved events.",
+      detail: "View session timings, halls and speakers.",
       state: passActive ? "current" : "",
       href: "/my-schedule",
       action: "Open My schedule",
@@ -108,7 +104,7 @@ export default function AttendeeDashboard({ user }) {
     {
       number: "06",
       title: "Attend, eat & explore",
-      detail: "Scan your pass at the gate, sessions and eligible lunch or hi-tea counters. Browse approved meals before arrival.",
+      detail: "Use your pass for gate, sessions and eligible meals.",
       state: checkedIn ? "current" : "",
       href: "/my-meals",
       action: "View my meals",
@@ -117,7 +113,7 @@ export default function AttendeeDashboard({ user }) {
     {
       number: "07",
       title: "Receive your certificate",
-      detail: "After the event ends, completed gate/session attendance can make you eligible for a certificate.",
+      detail: "Available after completed event attendance.",
       state: "",
       href: "/my-certificates",
       action: "View certificates",
@@ -127,10 +123,16 @@ export default function AttendeeDashboard({ user }) {
 
   return (
     <div className="attendee-dashboard">
-      <div className="super-admin-page-heading">
-        <div><p className="super-admin-breadcrumb">WORKSPACE <span>/</span> Attendee dashboard</p><h1>Welcome, {user.name}</h1><p>Your complete conference journey—from registration and payment to sessions, meals and certificate.</p></div>
+      <div className="attendee-dashboard-heading">
+        <div><p className="super-admin-breadcrumb">My workspace <span>/</span> Dashboard</p><h1>Welcome, {user.name}</h1><p>Follow one event from registration to certificate.</p></div>
         <Link className="btn btn-primary" href={passActive ? `/passes/${encodeURIComponent(pass.id)}` : eventPath}>{passActive ? "Open my QR pass" : "Find an event"} <AppIcon name="arrow-right" /></Link>
       </div>
+      <section className="attendee-status-cards" aria-label="Dashboard explanation">
+        <article><span><AppIcon name="calendar-days" /></span><div><small>1. Choose</small><strong>Find an event</strong><p>View dates and register.</p></div></article>
+        <article><span><AppIcon name="user-doctor" /></span><div><small>2. Apply</small><strong>Submit details</strong><p>Wait for organizer review.</p></div></article>
+        <article><span><AppIcon name="qrcode" /></span><div><small>3. Attend</small><strong>Use your QR pass</strong><p>Check in and open sessions.</p></div></article>
+        <article><span><AppIcon name="shield-halved" /></span><div><small>4. Finish</small><strong>Get certificates</strong><p>After completed attendance.</p></div></article>
+      </section>
 
       {registration && <section className="account-panel attendee-current-event">
         <div><span className="role-tag">{registration.status}</span><p className="eyebrow mt-3">MY CURRENT EVENT</p><h2>{registration.conference.name}</h2><p>{registration.conference.starts_at ? new Date(registration.conference.starts_at).toLocaleString() : "Event date to be announced"}</p><p className="mb-0"><strong>Next:</strong> {passActive ? checkedIn ? "Use My schedule and meal entitlements during the event." : "Open your pass, review the schedule and check eligible meals." : approved ? payment === "waiting" ? "Arrange and verify your payment, then check for your QR pass." : "Check your registration and QR pass." : "Wait for organizer review."}</p></div>
@@ -139,7 +141,7 @@ export default function AttendeeDashboard({ user }) {
 
       {error && <div className="alert alert-danger" role="alert">{error}<button className="btn btn-outline-secondary ms-2" onClick={() => { setLoading(true); setError(""); setAttempt((value) => value + 1); }}>Try again</button></div>}
       {loading ? <div className="dashboard-loading"><span className="spinner-border text-primary" role="status" /><p>Loading your conference journey...</p></div> : <section className="attendee-journey" aria-labelledby="attendee-journey-title">
-        <div className="attendee-journey-heading"><div><span className="eyebrow">YOUR EVENT FLOW</span><h2 id="attendee-journey-title">What happens next</h2></div><Link href="/my-registrations">All registrations <AppIcon name="arrow-right" /></Link></div>
+        <div className="attendee-journey-heading"><div><span className="eyebrow">MY NEXT STEP</span><h2 id="attendee-journey-title">{registration ? "My conference journey" : "Start with an event"}</h2></div><Link href="/my-registrations">View registrations <AppIcon name="arrow-right" /></Link></div>
         <ol>{steps.map((step) => <li className={`attendee-step attendee-step-${step.state || "pending"}`} key={step.number}>
           <span className="attendee-step-number">{step.state === "complete" ? <AppIcon name="calendar-check" /> : step.number}</span>
           <div className="attendee-step-icon"><AppIcon name={step.icon} /></div>

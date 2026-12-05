@@ -52,6 +52,11 @@ export default function SponsorsAdminPage() {
   const [savingId, setSavingId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [activeTab, setActiveTab] = useState("packages");
+  const [packageSearch, setPackageSearch] = useState("");
+  const [applicationSearch, setApplicationSearch] = useState("");
+  const [applicationStatus, setApplicationStatus] = useState("submitted");
+  const [rejectionReasons, setRejectionReasons] = useState({});
 
   const selectedConference = conferences.find((item) => item.id === conferenceId);
 
@@ -197,11 +202,8 @@ export default function SponsorsAdminPage() {
   }
 
   async function handleDecision(booking, decision) {
-    const notes = decision === "rejected"
-      ? window.prompt("Provide a reason for rejecting this application (at least 10 characters).")
-      : null;
-    if (decision === "rejected" && notes === null) return;
-    if (decision === "rejected" && notes.trim().length < 10) {
+    const notes = decision === "rejected" ? rejectionReasons[booking.id]?.trim() || "" : null;
+    if (decision === "rejected" && notes.length < 10) {
       setError("Enter a rejection reason of at least 10 characters.");
       return;
     }
@@ -220,6 +222,20 @@ export default function SponsorsAdminPage() {
     }
   }
 
+  const activePackages = packages.filter((item) => item.is_active && !item.archived_at).length;
+  const submittedBookings = bookings.filter((booking) => booking.status === "submitted").length;
+  const approvedBookings = bookings.filter((booking) => booking.status === "approved").length;
+  const visiblePackages = packages.filter((item) => {
+    const term = packageSearch.trim().toLowerCase();
+    return !term || [item.name, item.tier, item.description].filter(Boolean).some((value) => String(value).toLowerCase().includes(term));
+  });
+  const visibleBookings = bookings.filter((booking) => {
+    const term = applicationSearch.trim().toLowerCase();
+    const statusMatches = applicationStatus === "all" || booking.status === applicationStatus;
+    return statusMatches && (!term || [booking.company_name, booking.contact_name, booking.contact_email, booking.package?.name]
+      .filter(Boolean).some((value) => String(value).toLowerCase().includes(term)));
+  });
+
   return (
     <main className="workspace-page">
       <header className="workspace-header">
@@ -230,13 +246,11 @@ export default function SponsorsAdminPage() {
         <Link className="btn btn-outline-secondary" href="/admin">Dashboard</Link>
       </header>
       <section className="workspace-content container">
-        <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-          <div>
-            <span className="eyebrow">PARTNER WORKSPACE</span>
-            <h1>Manage sponsors</h1>
-            <p className="text-secondary mb-0">Manage package availability and review partnership applications.</p>
-          </div>
-          <div className="d-flex flex-wrap gap-2">
+        <header className="sponsors-page-heading">
+          <div><span className="eyebrow">Sponsorship operations</span><h1>Sponsors & packages</h1><p>Create public packages and review company applications without recording payments here.</p></div>
+          {selectedConference && <span className="role-tag">{selectedConference.name}</span>}
+        </header>
+        <div className="sponsors-event-scope">
             <div>
               <label className="form-label" htmlFor="sponsor-organization">Event team</label>
               <select id="sponsor-organization" className="form-select" value={organizationId} onChange={(event) => {
@@ -269,7 +283,6 @@ export default function SponsorsAdminPage() {
                 {conferences.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
               </select>
             </div>
-          </div>
         </div>
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
         {notice && <div className="alert alert-success" role="status">{notice}</div>}
@@ -280,7 +293,18 @@ export default function SponsorsAdminPage() {
         ) : !conferenceId ? (
           <div className="account-panel"><div><h2>No conferences available</h2><p>Create a conference before managing sponsor packages.</p></div></div>
         ) : (
-          <>
+          <div className="sponsors-workspace">
+            <div className="sponsors-summary">
+              <article><span>01</span><div><small>Active packages</small><strong>{activePackages}</strong></div></article>
+              <article><span>02</span><div><small>Waiting applications</small><strong>{submittedBookings}</strong></div></article>
+              <article><span>03</span><div><small>Approved partners</small><strong>{approvedBookings}</strong></div></article>
+              <article><span>04</span><div><small>Invoice step</small><strong>Separate</strong></div></article>
+            </div>
+            <nav className="sponsors-tabs" aria-label="Sponsor management sections">
+              <button type="button" className={activeTab === "packages" ? "active" : ""} aria-current={activeTab === "packages" ? "page" : undefined} onClick={() => setActiveTab("packages")}><span>1</span>Package setup</button>
+              <button type="button" className={activeTab === "applications" ? "active" : ""} aria-current={activeTab === "applications" ? "page" : undefined} onClick={() => setActiveTab("applications")}><span>2</span>Applications <b>{submittedBookings}</b></button>
+            </nav>
+            <div className="sponsors-package-tab" hidden={activeTab !== "packages"}>
             <section className="account-panel d-block mb-4">
               <h2 className="h4">{editingId ? "Edit package" : "Create sponsor package"}</h2>
               <form className="row g-3 mt-1" onSubmit={handleSave}>
@@ -323,11 +347,12 @@ export default function SponsorsAdminPage() {
             </section>
 
             <section className="mb-5">
-              <h2 className="h4 mb-3">Packages</h2>
-              {packages.length === 0 ? <div className="account-panel">Create a package to publish a sponsor opportunity.</div> : (
+              <div className="sponsors-section-heading"><div><span className="eyebrow">Published opportunities</span><h2>Packages</h2></div><span className="role-tag">{visiblePackages.length} shown</span></div>
+              <div className="sponsors-filter-bar"><label>Search packages<input className="form-control mt-1" value={packageSearch} onChange={(event) => setPackageSearch(event.target.value)} placeholder="Name, tier or benefits" /></label></div>
+              {packages.length === 0 ? <div className="account-panel sponsors-empty">Create a package to publish a sponsor opportunity.</div> : !visiblePackages.length ? <div className="account-panel sponsors-empty">No packages match this search.</div> : (
                 <div className="d-grid gap-2">
-                  {packages.map((item) => (
-                    <article className="account-panel" key={item.id}>
+                  {visiblePackages.map((item) => (
+                    <article className="account-panel sponsor-package-card" key={item.id}>
                       <div>
                         <span className={`role-tag ${item.archived_at ? "status-cancelled" : item.is_active ? "status-published" : ""}`}>{item.archived_at ? "archived" : item.is_active ? "active" : "draft"}</span>
                         <h3 className="h5 mt-2 mb-1">{item.name}{item.tier ? ` · ${item.tier}` : ""}</h3>
@@ -345,14 +370,15 @@ export default function SponsorsAdminPage() {
                 </div>
               )}
             </section>
-
-            <section>
-              <h2 className="h4 mb-3">Applications</h2>
+            </div>
+            <section hidden={activeTab !== "applications"}>
+              <div className="sponsors-section-heading"><div><span className="eyebrow">Company requests</span><h2>Applications</h2></div><span className="role-tag">{visibleBookings.length} shown</span></div>
               <p className="small text-secondary">Approval allocates a package slot and creates a saved-price booking invoice, not a payment. Authorized finance staff verify received payments separately.</p>
-              {bookings.length === 0 ? <div className="account-panel">Submitted sponsor applications will appear here.</div> : (
+              <div className="sponsors-filter-bar"><label>Search applications<input className="form-control mt-1" value={applicationSearch} onChange={(event) => setApplicationSearch(event.target.value)} placeholder="Company, contact or package" /></label><label>Status<select className="form-select mt-1" value={applicationStatus} onChange={(event) => setApplicationStatus(event.target.value)}><option value="all">All statuses</option><option value="submitted">Waiting review</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label></div>
+              {bookings.length === 0 ? <div className="account-panel sponsors-empty">Submitted sponsor applications will appear here.</div> : !visibleBookings.length ? <div className="account-panel sponsors-empty">No applications match these filters.</div> : (
                 <div className="d-grid gap-3">
-                  {bookings.map((booking) => (
-                    <article className="account-panel" key={booking.id}>
+                  {visibleBookings.map((booking) => (
+                    <article className="account-panel sponsor-application-card" key={booking.id}>
                       <div className="w-100">
                         <span className={`role-tag ${booking.status === "approved" ? "status-published" : booking.status === "rejected" ? "status-cancelled" : ""}`}>{booking.status}</span>
                         <h3 className="h5 mt-2 mb-1">{booking.company_name} · {booking.package.name}</h3>
@@ -363,9 +389,10 @@ export default function SponsorsAdminPage() {
                         {booking.decision_notes && <p className="small text-secondary mt-2 mb-0">Decision notes: {booking.decision_notes}</p>}
                       </div>
                       {booking.status === "submitted" && (
-                        <div className="d-flex flex-wrap gap-2">
-                          <button className="btn btn-sm btn-primary" type="button" disabled={savingId === booking.id} onClick={() => handleDecision(booking, "approved")}>{savingId === booking.id ? "Saving..." : "Approve"}</button>
-                          <button className="btn btn-sm btn-outline-danger" type="button" disabled={savingId === booking.id} onClick={() => handleDecision(booking, "rejected")}>Reject</button>
+                        <div className="sponsor-application-actions">
+                          <button className="btn btn-sm btn-primary" type="button" disabled={savingId === booking.id} onClick={() => handleDecision(booking, "approved")}>{savingId === booking.id ? "Saving..." : "Approve & allocate slot"}</button>
+                          <label className="d-block">Rejection reason (required)<textarea className="form-control mt-1" rows={2} maxLength={5000} value={rejectionReasons[booking.id] || ""} onChange={(event) => setRejectionReasons((current) => ({ ...current, [booking.id]: event.target.value }))} placeholder="At least 10 characters" /></label>
+                          <button className="btn btn-sm btn-outline-danger" type="button" disabled={savingId === booking.id} onClick={() => handleDecision(booking, "rejected")}>Reject application</button>
                         </div>
                       )}
                     </article>
@@ -373,7 +400,7 @@ export default function SponsorsAdminPage() {
                 </div>
               )}
             </section>
-          </>
+          </div>
         )}
       </section>
     </main>

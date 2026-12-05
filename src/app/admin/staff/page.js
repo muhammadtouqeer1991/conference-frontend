@@ -46,6 +46,10 @@ export default function StaffAdminPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [detailsAttempt, setDetailsAttempt] = useState(0);
+  const [activeTab, setActiveTab] = useState("assign");
+  const [assignmentSearch, setAssignmentSearch] = useState("");
+  const [dutyFilter, setDutyFilter] = useState("all");
+  const [revokeId, setRevokeId] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -161,13 +165,13 @@ export default function StaffAdminPage() {
   }
 
   async function handleRevoke(assignment) {
-    if (!window.confirm(`Revoke ${assignment.staff.name}'s ${dutyLabels[assignment.duty].toLowerCase()} assignment?`)) return;
     setError("");
     setNotice("");
     setSavingId(assignment.id);
     try {
       await revokeStaffAssignment(organizationId, conferenceId, assignment.id);
       setNotice("Staff assignment revoked.");
+      setRevokeId("");
       await reload();
     } catch (requestError) {
       setError(getApiError(requestError));
@@ -178,49 +182,33 @@ export default function StaffAdminPage() {
 
   const activeAssignments = assignments.filter((assignment) => !assignment.revoked_at);
   const revokedAssignments = assignments.filter((assignment) => assignment.revoked_at);
+  const dutyCounts = {
+    check_in: activeAssignments.filter((item) => item.duty === "check_in").length,
+    session_support: activeAssignments.filter((item) => item.duty === "session_support").length,
+    general: activeAssignments.filter((item) => item.duty === "general").length,
+  };
+  const term = assignmentSearch.trim().toLowerCase();
+  const visibleAssignments = activeAssignments.filter((assignment) =>
+    (dutyFilter === "all" || assignment.duty === dutyFilter)
+    && (!term || [assignment.staff.name, assignment.staff.email, assignment.gate, assignment.area, assignment.session?.title]
+      .filter(Boolean).some((value) => String(value).toLowerCase().includes(term)))
+  );
 
   return (
       <section>
-        <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-          <div>
-            <span className="eyebrow">ON-SITE OPERATIONS</span>
-            <h1>Assign staff duties</h1>
-            <p className="text-secondary mb-0">Assign registered accounts to conference gates, sessions, or event support.</p>
-          </div>
-          <div className="d-flex flex-wrap gap-2">
-            <div>
-              <label className="form-label" htmlFor="staff-organization">Event team</label>
-              <select id="staff-organization" className="form-select" value={organizationId} disabled={isSaving || Boolean(savingId)} onChange={(event) => {
-                setIsLoading(true);
-                setError("");
-                setNotice("");
-                setOrganizationId(event.target.value);
-                setConferenceId("");
-                setConferences([]);
-                setAssignments([]);
-                setSessions([]);
-                setLoadedFor("");
-              }}>
-                {!organizationId && <option value="">Select an event team</option>}
-                {organizations.map((organization) => <option value={organization.id} key={organization.id}>{organization.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="form-label" htmlFor="staff-conference">Event</label>
-              <select id="staff-conference" className="form-select" value={conferenceId} disabled={isSaving || Boolean(savingId)} onChange={(event) => {
-                setIsLoading(true);
-                setError("");
-                setNotice("");
-                setConferenceId(event.target.value);
-                setAssignments([]);
-                setSessions([]);
-                setLoadedFor("");
-              }}>
-                {!conferenceId && <option value="">Select an event</option>}
-                {conferences.map((conference) => <option value={conference.id} key={conference.id}>{conference.name}</option>)}
-              </select>
-            </div>
-          </div>
+        <header className="staff-page-heading">
+          <div><span className="eyebrow">On-site operations</span><h1>Staff duties</h1><p>Assign registered accounts to gates, sessions or event support.</p></div>
+          <span className="role-tag">{conferences.find((conference) => conference.id === conferenceId)?.name || "Select an event"}</span>
+        </header>
+        <div className="staff-event-scope">
+          <label>Event team<select id="staff-organization" className="form-select mt-2" value={organizationId} disabled={isSaving || Boolean(savingId)} onChange={(event) => { setIsLoading(true); setError(""); setNotice(""); setOrganizationId(event.target.value); setConferenceId(""); setConferences([]); setAssignments([]); setSessions([]); setLoadedFor(""); }}>
+            {!organizationId && <option value="">Select an event team</option>}
+            {organizations.map((organization) => <option value={organization.id} key={organization.id}>{organization.name}</option>)}
+          </select></label>
+          <label>Event<select id="staff-conference" className="form-select mt-2" value={conferenceId} disabled={isSaving || Boolean(savingId)} onChange={(event) => { setIsLoading(true); setError(""); setNotice(""); setConferenceId(event.target.value); setAssignments([]); setSessions([]); setLoadedFor(""); }}>
+            {!conferenceId && <option value="">Select an event</option>}
+            {conferences.map((conference) => <option value={conference.id} key={conference.id}>{conference.name}</option>)}
+          </select></label>
         </div>
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
         {notice && <div className="alert alert-success" role="status">{notice}</div>}
@@ -234,62 +222,36 @@ export default function StaffAdminPage() {
           <div className="account-panel"><div><h2>Staff details could not be loaded</h2><button className="btn btn-outline-secondary" type="button" onClick={() => { setError(""); setIsLoading(true); setDetailsAttempt((value) => value + 1); }}>Try again</button></div></div>
         ) : (
           <>
-            <section className="account-panel d-block mb-4">
-              <h2 className="h4">Assign a staff member</h2>
-              <p className="text-secondary">The person must already have an account. Assigning them adds the staff/volunteer role to this organization; an existing different organization role is never replaced.</p>
-              <form className="row g-3 mt-1" onSubmit={handleSubmit}>
-                <div className="admin-form-section"><h3>1. Choose a person &amp; duty</h3><p>Use the email from their registered account. The fields change to match the selected duty.</p></div>
-                <div className="col-md-5">
-                  <label className="form-label" htmlFor="staff-email">Registered account email</label>
-                  <input id="staff-email" className="form-control" type="email" required maxLength={254} value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
-                </div>
-                <div className="col-md-3">
-                  <label className="form-label" htmlFor="staff-duty">Duty</label>
-                  <select id="staff-duty" className="form-select" value={form.duty} onChange={(event) => setForm({ ...form, duty: event.target.value, area: "", gate: "", conference_session_id: "" })}>
-                    <option value="check_in">Gate check-in</option>
-                    <option value="session_support">Session support</option>
-                    <option value="general">General event support</option>
-                  </select>
-                </div>
-                {form.duty === "check_in" && <div className="col-md-4"><label className="form-label" htmlFor="staff-gate">Assigned gate</label>{gatesConfigured ? <select id="staff-gate" className="form-select" required value={form.gate} onChange={(event) => setForm({ ...form, gate: event.target.value })}><option value="">Choose an open gate</option>{gates.filter((gate) => gate.is_active).map((gate) => <option key={gate.id} value={gate.name}>{gate.name}</option>)}</select> : <input id="staff-gate" className="form-control" required maxLength={120} value={form.gate} onChange={(event) => setForm({ ...form, gate: event.target.value })} placeholder="e.g. Main entrance" />}</div>}
-                {form.duty === "session_support" && (
-                  <div className="col-md-7">
-                    <label className="form-label" htmlFor="staff-session">Event session</label>
-                    <select id="staff-session" className="form-select" required value={form.conference_session_id} onChange={(event) => setForm({ ...form, conference_session_id: event.target.value })}>
-                      <option value="">Select a session</option>
-                      {sessions.map((session) => <option key={session.id} value={session.id}>{session.title} · {new Date(session.starts_at).toLocaleString()}</option>)}
-                    </select>
-                  </div>
-                )}
-                {form.duty === "general" && <div className="col-md-7"><label className="form-label" htmlFor="staff-area">Assigned area or task</label><input id="staff-area" className="form-control" required maxLength={180} value={form.area} onChange={(event) => setForm({ ...form, area: event.target.value })} placeholder="e.g. Registration desk" /></div>}
-                <div className="col-12"><button className="btn btn-primary" type="submit" disabled={isSaving || Boolean(savingId) || loadedFor !== `${organizationId}:${conferenceId}` || (form.duty === "session_support" && sessions.length === 0) || (form.duty === "check_in" && gatesConfigured && !gates.some((gate) => gate.is_active && gate.name === form.gate))}>{isSaving ? "Assigning..." : "Assign staff"}</button></div>
-                {form.duty === "session_support" && sessions.length === 0 && <div className="col-12"><p className="small text-warning mb-0">Create a program session before assigning session support.</p></div>}
+            <div className="staff-summary">
+              <article><span>01</span><div><small>Gate staff</small><strong>{dutyCounts.check_in}</strong></div></article>
+              <article><span>02</span><div><small>Session staff</small><strong>{dutyCounts.session_support}</strong></div></article>
+              <article><span>03</span><div><small>General staff</small><strong>{dutyCounts.general}</strong></div></article>
+              <article><span>04</span><div><small>Revoked</small><strong>{revokedAssignments.length}</strong></div></article>
+            </div>
+            <nav className="staff-tabs" aria-label="Staff sections">
+              <button type="button" className={activeTab === "assign" ? "active" : ""} aria-current={activeTab === "assign" ? "page" : undefined} onClick={() => setActiveTab("assign")}><span>1</span>Assign staff</button>
+              <button type="button" className={activeTab === "active" ? "active" : ""} aria-current={activeTab === "active" ? "page" : undefined} onClick={() => setActiveTab("active")}><span>2</span>Active team <b>{activeAssignments.length}</b></button>
+              <button type="button" className={activeTab === "history" ? "active" : ""} aria-current={activeTab === "history" ? "page" : undefined} onClick={() => setActiveTab("history")}><span>3</span>Assignment history</button>
+            </nav>
+            {activeTab === "assign" && <div className="staff-assign-layout">
+              <form className="account-panel d-block staff-assign-form" onSubmit={handleSubmit}>
+                <div className="staff-section-heading"><div><span className="eyebrow">Registered account</span><h2>Assign a staff member</h2></div></div>
+                <p className="staff-explanation">The person must already have a platform account. Their existing roles remain separate; this assignment adds event-duty access only.</p>
+                <label className="d-block mb-3">Registered account email<input id="staff-email" className="form-control mt-2" type="email" required maxLength={254} value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="staff@example.com" /></label>
+                <label className="d-block mb-3">Duty<select id="staff-duty" className="form-select mt-2" value={form.duty} onChange={(event) => setForm({ ...form, duty: event.target.value, area: "", gate: "", conference_session_id: "" })}><option value="check_in">Gate check-in</option><option value="session_support">Session support</option><option value="general">General event support</option></select></label>
+                {form.duty === "check_in" && <label className="d-block mb-3">Assigned gate{gatesConfigured ? <select id="staff-gate" className="form-select mt-2" required value={form.gate} onChange={(event) => setForm({ ...form, gate: event.target.value })}><option value="">Choose an open gate</option>{gates.filter((gate) => gate.is_active).map((gate) => <option key={gate.id} value={gate.name}>{gate.name}</option>)}</select> : <input id="staff-gate" className="form-control mt-2" required maxLength={120} value={form.gate} onChange={(event) => setForm({ ...form, gate: event.target.value })} placeholder="Example: Main entrance" />}</label>}
+                {form.duty === "session_support" && <label className="d-block mb-3">Event session<select id="staff-session" className="form-select mt-2" required value={form.conference_session_id} onChange={(event) => setForm({ ...form, conference_session_id: event.target.value })}><option value="">Select a session</option>{sessions.map((session) => <option key={session.id} value={session.id}>{session.title} · {new Date(session.starts_at).toLocaleString()}</option>)}</select>{sessions.length === 0 && <p className="small mt-2 text-secondary">Create a program session before assigning session support.</p>}</label>}
+                {form.duty === "general" && <label className="d-block mb-3">Assigned area or task<input id="staff-area" className="form-control mt-2" required maxLength={180} value={form.area} onChange={(event) => setForm({ ...form, area: event.target.value })} placeholder="Example: Registration desk" /></label>}
+                <button className="btn btn-primary" type="submit" disabled={isSaving || Boolean(savingId) || (form.duty === "session_support" && sessions.length === 0)}>Assign staff member</button>
               </form>
-            </section>
-
-            <section className="account-panel d-block">
-              <h2 className="h4">Active assignments</h2>
-              {activeAssignments.length === 0 ? <p className="text-secondary mb-0">No staff assignments for this conference.</p> : (
-                <div className="d-grid gap-3">
-                  {activeAssignments.map((assignment) => (
-                    <article className="border rounded-3 p-3" key={assignment.id}>
-                      <div className="d-flex flex-wrap justify-content-between gap-3">
-                        <div>
-                          <span className="role-tag">{dutyLabels[assignment.duty]}</span>
-                          <h3 className="h5 mt-2 mb-1">{assignment.staff.name}</h3>
-                          <p className="text-secondary mb-1">{assignment.staff.email}</p>
-                          {assignment.gate && <p className="mb-1"><strong>Gate:</strong> {assignment.gate}</p>}
-                          {assignment.session && <p className="mb-1"><strong>Session:</strong> {assignment.session.title}</p>}
-                          {assignment.area && <p className="mb-0"><strong>Area:</strong> {assignment.area}</p>}
-                        </div>
-                        <button className="btn btn-sm btn-outline-danger align-self-start" type="button" disabled={isSaving || Boolean(savingId)} onClick={() => handleRevoke(assignment)}>Revoke assignment</button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
-              {revokedAssignments.length > 0 && <details className="mt-4"><summary className="fw-semibold">Revoked assignments ({revokedAssignments.length})</summary><div className="d-grid gap-2 mt-3">{revokedAssignments.map((assignment) => <div className="border-top pt-2" key={assignment.id}>{assignment.staff.name} · {dutyLabels[assignment.duty]} · Revoked {new Date(assignment.revoked_at).toLocaleDateString()}</div>)}</div></details>}
-            </section>
+              <aside className="account-panel d-block staff-duty-guide"><span className="eyebrow">Choose the exact duty</span><ol><li><strong>Gate check-in</strong><p>Scanner access only for the selected gate.</p></li><li><strong>Session support</strong><p>Assigned access for one event session.</p></li><li><strong>General support</strong><p>Named area or task without automatic scanner access.</p></li></ol></aside>
+            </div>}
+            {activeTab === "active" && <section className="staff-team-section">
+              <div className="staff-section-heading"><div><span className="eyebrow">Current team</span><h2>Active assignments</h2></div><span className="role-tag">{visibleAssignments.length} shown</span></div>
+              <div className="staff-filter-bar"><label>Search staff<input className="form-control mt-1" value={assignmentSearch} onChange={(event) => setAssignmentSearch(event.target.value)} placeholder="Name, email, gate or session" /></label><label>Duty<select className="form-select mt-1" value={dutyFilter} onChange={(event) => setDutyFilter(event.target.value)}><option value="all">All duties</option><option value="check_in">Gate check-in</option><option value="session_support">Session support</option><option value="general">General support</option></select></label></div>
+              {!activeAssignments.length ? <div className="account-panel d-block staff-empty"><h3>No staff assigned yet</h3><p>Assign a registered account from the first tab.</p></div> : !visibleAssignments.length ? <div className="account-panel d-block staff-empty"><h3>No matching assignments</h3><p>Change the search or duty filter.</p></div> : <div className="staff-list">{visibleAssignments.map((assignment) => <article className="account-panel d-block staff-card" key={assignment.id}><div className="staff-card-heading"><div><span className="role-tag">{dutyLabels[assignment.duty]}</span><h3>{assignment.staff.name}</h3><p>{assignment.staff.email}</p></div>{revokeId === assignment.id ? <div className="staff-revoke-confirm"><span>Revoke this duty?</span><div><button className="btn btn-sm btn-outline-danger" type="button" disabled={Boolean(savingId)} onClick={() => handleRevoke(assignment)}>Confirm revoke</button><button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => setRevokeId("")}>Cancel</button></div></div> : <button className="btn btn-sm btn-outline-danger" type="button" disabled={isSaving || Boolean(savingId)} onClick={() => setRevokeId(assignment.id)}>Revoke</button>}</div><div className="staff-assignment-detail">{assignment.gate && <p><strong>Gate</strong>{assignment.gate}</p>}{assignment.session && <p><strong>Session</strong>{assignment.session.title}</p>}{assignment.area && <p><strong>Area/task</strong>{assignment.area}</p>}</div></article>)}</div>}
+            </section>}
+            {activeTab === "history" && <section className="staff-history-section"><div className="staff-section-heading"><div><span className="eyebrow">Past duties</span><h2>Revoked assignments</h2></div><span className="role-tag">{revokedAssignments.length} total</span></div>{!revokedAssignments.length ? <div className="account-panel d-block staff-empty"><h3>No revoked assignments</h3><p>Revoked staff duties and their history will appear here.</p></div> : <div className="staff-history-list">{revokedAssignments.map((assignment) => <article className="account-panel d-block staff-history-card" key={assignment.id}><div><span className="role-tag status-cancelled">{dutyLabels[assignment.duty]}</span><h3>{assignment.staff.name}</h3><p>{assignment.staff.email}</p></div><small>Revoked {new Date(assignment.revoked_at).toLocaleString()}</small></article>)}</div>}</section>}
           </>
         )}
       </section>

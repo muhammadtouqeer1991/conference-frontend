@@ -47,14 +47,18 @@ export default function CompanyAdminDashboard({ user }) {
     <AdminWorkspaceSidebar section="overview" />
     <div className="super-admin-main">
       <div className="company-dashboard-heading">
-        <div><p>Company workspace</p><h1>{teams.length === 1 ? teams[0].name : "Company dashboard"}</h1></div>
-        <Link className="btn btn-primary" href="/admin/conferences"><AppIcon name="calendar-days" /> Manage events</Link>
+        <div><p>Company workspace</p><h1>{teams.length === 1 ? teams[0].name : "Good to see you"}</h1><small>{teams.length === 1 ? "Event operations overview" : `${teams.length} event teams under this account`}</small></div>
+        <div className="company-dashboard-heading-actions"><Link className="btn btn-outline-secondary" href="/admin/reports"><AppIcon name="chart-line" /> View reports</Link><Link className="btn btn-primary" href="/admin/conferences"><AppIcon name="calendar-days" /> Manage events</Link></div>
       </div>
       <section className="company-overview-card">
-        <div><span className="eyebrow">TODAY&apos;S OVERVIEW</span><h2>{loaded ? totals.events : "—"} active event workspace{totals.events === 1 ? "" : "s"}</h2><p>{loaded ? `${totals.registrations} registrations · ${totals.checkedIn} checked in` : "Loading company activity..."}</p></div>
+        <div className="company-overview-icon"><AppIcon name="calendar-check" /></div>
+        <div className="company-overview-copy"><span className="eyebrow">TODAY&apos;S OVERVIEW</span><h2>{loaded ? `${totals.events} Active workspace${totals.events === 1 ? "" : "s"}` : "Loading workspaces..."}</h2><p>{loaded ? `${totals.registrations} registrations · ${totals.checkedIn} delegates checked in` : "Loading company activity..."}</p></div>
+        <div className="company-overview-progress"><span><i style={{ width: `${totals.registrations ? Math.min(100, (totals.checkedIn / totals.registrations) * 100) : 0}%` }} /></span><small>{totals.registrations ? `${Math.round((totals.checkedIn / totals.registrations) * 100)}% check-in rate` : "Check-in rate pending"}</small></div>
         <Link href="/admin/conferences" aria-label="Open events"><AppIcon name="arrow-right" /></Link>
       </section>
-      <section className="company-workflow-grid" aria-label="Company workflow">
+      <section className="company-workflow-section" aria-label="Company workflow">
+        <div className="company-section-heading"><div><span>Event workflow</span><h2>What to do next</h2></div><span>5 steps</span></div>
+        <div className="company-workflow-grid">
         <Link className="company-workflow-card" href="/admin/conferences">
           <span>1</span><div><strong>Set up event</strong><small>Dates, venue, registration and schedule</small></div>
         </Link>
@@ -70,9 +74,12 @@ export default function CompanyAdminDashboard({ user }) {
         <Link className="company-workflow-card" href="/admin/reports">
           <span>5</span><div><strong>Review results</strong><small>Staff, certificates and event reports</small></div>
         </Link>
+        </div>
       </section>
       {error && <div className="alert alert-danger" role="alert">{error}<button className="btn btn-outline-secondary ms-2" onClick={() => { setLoaded(false); setAttempt((value) => value + 1); }}>Retry counts</button></div>}
-      <section className="company-stat-grid" aria-label="Company totals">
+      <section className="company-totals-section" aria-label="Company totals">
+        <div className="company-section-heading"><div><span>Live totals</span><h2>Event activity</h2></div><span>{loaded ? "Updated" : "Loading"}</span></div>
+        <div className="company-stat-grid">
         {[
           ["Events", totals.events, "calendar-days"],
           ["Registrations", totals.registrations, "user-doctor"],
@@ -82,7 +89,8 @@ export default function CompanyAdminDashboard({ user }) {
           ["Exhibitors", totals.exhibitors, "building"],
           ["Meals configured", totals.meals, "utensils"],
           ["Meals redeemed", totals.redeemed, "utensils"],
-        ].map(([label, value, icon]) => <article className="super-admin-stat" key={label}><div className="super-admin-stat-top"><h2>{label}</h2><span className="super-admin-stat-icon"><AppIcon name={icon} /></span></div><strong>{loaded ? value : "—"}</strong></article>)}
+        ].map(([label, value, icon]) => <article className="super-admin-stat company-stat-card" key={label}><div className="super-admin-stat-top"><h2>{label}</h2><span className="super-admin-stat-icon"><AppIcon name={icon} /></span></div><strong>{loaded ? value : "—"}</strong><p>{label === "Events" ? "Conference workspaces" : label === "Registrations" ? "All delegate applications" : label === "Active passes" ? "Ready for event entry" : label === "Checked in" ? "Delegates at the venue" : label === "Sponsors" ? "Approved partner packages" : label === "Exhibitors" ? "Active booth bookings" : label === "Meals configured" ? "Day-wise serving windows" : "One-time meal redemptions"}</p></article>)}
+        </div>
       </section>
       {loaded && <section className="row g-4 mb-4 company-chart-row">
         <div className="col-lg-6"><article className="account-panel d-block"><h2>Company registrations</h2><MiniBars label="Registration and attendance totals" values={[

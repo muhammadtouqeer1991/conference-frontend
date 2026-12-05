@@ -336,38 +336,44 @@ function ConferenceDetails() {
   return (
     <main id="public-events-content" className="workspace-content public-events-content container">
         <Link className="back-link d-inline-block mb-3" href="/conferences"><AppIcon name="arrow-left" className="me-2" />All conferences</Link>
-        <div className="row g-4 align-items-start">
-          <div className="col-lg-7">
+        <div className="public-conference-hero">
+          <div className="public-conference-main">
             <span className="eyebrow">{conference.category?.name || "MEDICAL CONFERENCE"}</span>
-            <p className="event-organizer-label mt-3 mb-0">Organized by <strong>{conference.organization?.name}</strong></p>
-            <p><Link href={`/conferences/${encodeURIComponent(slug)}/publications`}>Abstract books, program books & digital proceedings</Link></p>
-            <h1 className="mt-2">{conference.name}</h1>
-            <Link href={`/conferences/${encodeURIComponent(slug)}/floor-plan`}>View exhibition floor maps & booth availability</Link>
-            <p className="text-secondary">{formatDate(conference.starts_at)}{conference.ends_at ? ` – ${formatDate(conference.ends_at)}` : ""}</p>
-            {conference.venue && <p className="text-secondary"><AppIcon name="location-dot" className="me-2" />{conference.venue.name}, {conference.venue.city}, {conference.venue.country}</p>}
-            {conference.description && <div className="mt-4"><p className="lh-lg">{conference.description}</p></div>}
-            {!user && <div className="alert alert-info mt-4">Sign in or create an account to submit an application. <Link href={`/register?redirect=${encodeURIComponent(`/conferences/${encodeURIComponent(slug)}`)}`}>Create account</Link></div>}
+            <p className="event-organizer-label">Organized by <strong>{conference.organization?.name}</strong></p>
+            <h1>{conference.name}</h1>
+            <div className="public-conference-meta">
+              <span><AppIcon name="calendar-days" /><strong>{formatDate(conference.starts_at)}{conference.ends_at ? ` – ${formatDate(conference.ends_at)}` : ""}</strong></span>
+              {conference.venue && <span><AppIcon name="location-dot" /><strong>{conference.venue.name}, {conference.venue.city}, {conference.venue.country}</strong></span>}
+            </div>
+            {conference.description && <p className="public-conference-description">{conference.description}</p>}
           </div>
-          <div className="col-lg-5">
+          <div className="public-conference-registration">
             <div className="account-panel d-block">
-              <h2 className="mb-1">Delegate self-registration</h2>
-              <p className="text-secondary">Open the dedicated form to choose your category and submit your details. Your application will be reviewed by the event team.</p>
-              <p><Link href={`/my-registration-groups?conference=${encodeURIComponent(slug)}`}>Group registration for a hospital or institution</Link></p>
-              {conference.requires_payment === false && <p className="form-flow-note mb-3">Payment is optional for this event. Approval issues your QR entry pass without payment; any fee invoice remains unpaid.</p>}
+              <span className="eyebrow">REGISTRATION</span>
+              <h2>Join this event</h2>
+              <p>Choose your delegate category and submit your application.</p>
+              {conference.requires_payment === false && <p className="public-payment-note">Payment is optional for approved delegates.</p>}
               {error && <div className="alert alert-danger" role="alert">{error}</div>}
               {categories.length === 0 ? (
                 <div className="alert alert-warning mb-0">Registration is currently unavailable for this event.</div>
               ) : (
                 <Link className="btn btn-primary w-100" href={`/conferences/${encodeURIComponent(slug)}/register`}>Open registration form <AppIcon name="arrow-right" className="ms-2" /></Link>
               )}
+              <Link className="public-group-link" href={`/my-registration-groups?conference=${encodeURIComponent(slug)}`}>Register as a hospital or institution group</Link>
             </div>
           </div>
         </div>
-          <section className="account-panel d-block mt-4">
-            <h2>Apply as a speaker</h2><p className="text-secondary">Submit your background and proposed talk for organizer approval. Approved applicants receive separate speaker access and an event speaker profile. They can upload private presentation PDFs for assigned sessions. Entry passes and company-admin access remain separate.</p>
-            <p>After applying, submit your private <Link href="/my-faculty">conflict-of-interest declaration</Link>. New speaker approval requires independent organizer review of its latest version.</p>
+        <nav className="public-conference-actions" aria-label="Event actions">
+          <a href="#public-event-program"><AppIcon name="calendar-days" /><span><strong>View program</strong><small>Sessions and speakers</small></span></a>
+          <a href="#public-event-speaker"><AppIcon name="heart-pulse" /><span><strong>Apply as speaker</strong><small>Submit a proposal</small></span></a>
+          <a href="#public-event-abstract"><AppIcon name="heart-pulse" /><span><strong>Submit abstract</strong><small>Share scientific work</small></span></a>
+          <Link href={`/conferences/${encodeURIComponent(slug)}/floor-plan`}><AppIcon name="building" /><span><strong>Exhibition map</strong><small>View floor and booths</small></span></Link>
+          <Link href={`/conferences/${encodeURIComponent(slug)}/publications`}><AppIcon name="shield-halved" /><span><strong>Publications</strong><small>Books and proceedings</small></span></Link>
+        </nav>
+          <section id="public-event-speaker" className="account-panel d-block mt-4 public-conference-section">
+            <div className="public-conference-section-heading"><div><span className="eyebrow">SPEAKERS</span><h2>Apply as a speaker</h2></div></div><p className="public-section-intro">Submit a proposal for organizer review. If approved, the event team will assign a session.</p>
             {speakerError && <p role="alert" className="alert alert-danger">{speakerError}</p>}{speakerNotice && <p role="status" className="alert alert-success">{speakerNotice} <Link href="/my-speaker-applications">My speaker applications</Link></p>}
-            {!user ? <p><Link href={`/login?redirect=${encodeURIComponent(`/conferences/${slug}`)}`}>Sign in to apply</Link></p> : new Date(conference.starts_at) <= new Date() ? <p>Speaker applications are closed because this event has started.</p> : <form onSubmit={async (event) => {
+            {!user ? <div className="public-speaker-auth-actions"><Link className="btn btn-primary" href={`/register?redirect=${encodeURIComponent(`/conferences/${slug}`)}&purpose=speaker`}>Create speaker account</Link><Link className="btn btn-outline-secondary" href={`/login?redirect=${encodeURIComponent(`/conferences/${slug}`)}&purpose=speaker`}>Sign in to apply</Link></div> : new Date(conference.starts_at) <= new Date() ? <p>Speaker applications are closed because this event has started.</p> : <form onSubmit={async (event) => {
               event.preventDefault(); setSpeakerError(""); setSpeakerNotice(""); setSpeakerSaving(true);
               try { await applyAsSpeaker(slug, speakerForm); setSpeakerNotice("Application submitted for review. No entry registration or pass has been created."); setSpeakerForm({ name: "", affiliation: "", bio: "", proposed_title: "", proposal: "", consent_accepted: false }); }
               catch (failure) { setSpeakerError(getApiError(failure)); }
@@ -382,7 +388,7 @@ function ConferenceDetails() {
             </div><button className="btn btn-primary mt-3">{speakerSaving ? "Submitting..." : "Submit speaker application"}</button></fieldset></form>}
           </section>
         {sponsorPackages.length > 0 && (
-          <section className="account-panel d-block mt-4">
+          <section className="account-panel d-block mt-4 public-conference-section">
             <span className="eyebrow">PARTNERSHIPS</span>
             <h2 className="mt-2">Sponsor and exhibitor opportunities</h2>
             <div className="row g-3 mt-1">
@@ -443,7 +449,7 @@ function ConferenceDetails() {
           </section>
         )}
         {hotels.length > 0 && (
-          <section className="account-panel d-block mt-4">
+          <section className="account-panel d-block mt-4 public-conference-section">
             <span className="eyebrow">ACCOMMODATION</span>
             <h2 className="mt-2">Hotel rooms</h2>
             <div className="row g-3 mt-1">
@@ -505,7 +511,7 @@ function ConferenceDetails() {
           </section>
         )}
         {stalls.length > 0 && (
-          <section className="account-panel d-block mt-4">
+          <section className="account-panel d-block mt-4 public-conference-section">
             <span className="eyebrow">EXHIBITION</span>
             <h2 className="mt-2">Exhibition stalls</h2>
             <div className="row g-3 mt-1">
@@ -566,7 +572,7 @@ function ConferenceDetails() {
           </section>
         )}
         {program.length > 0 && (
-          <section className="account-panel d-block mt-4">
+          <section id="public-event-program" className="account-panel d-block mt-4 public-conference-section">
             <span className="eyebrow">SCIENTIFIC PROGRAM</span>
             <h2 className="mt-2">Program schedule</h2>
             <div className="d-grid gap-3 mt-3">
@@ -595,9 +601,9 @@ function ConferenceDetails() {
             </div>
           </section>
         )}
-        <section className="account-panel d-block mt-4">
+        <section id="public-event-abstract" className="account-panel d-block mt-4 public-conference-section">
           <h2 className="mb-1">Submit scientific abstract</h2>
-          <p className="text-secondary">Share original research, reviews, case reports, or quality improvement work for the scientific committee.</p>
+          <p className="text-secondary">Share your research or case report for committee review.</p>
           {abstractError && <div className="alert alert-danger" role="alert">{abstractError}</div>}
           {abstractNotice && <div className="alert alert-success" role="status">{abstractNotice} <Link href="/my-research">Track submission</Link></div>}
           {!user ? (
