@@ -13,7 +13,7 @@ const sections = [
 
 const companyGroups = [
   { title: "Event setup", links: [
-    { href: "/client-requirement", title: "Submit client request", icon: "calendar-check", permissions: ["conferences.manage"] },
+    { href: "/client-requirement", title: "New event request", icon: "calendar-check", permissions: ["conferences.manage"] },
     { href: "/event-requests", title: "Requests & quotes", icon: "calendar-days", permissions: ["conferences.manage"] },
     { href: "/admin/conferences", title: "Events", icon: "calendar-days", permissions: ["conferences.manage"] },
     { href: "/admin/setup", title: "Venues & halls", icon: "building", permissions: ["conferences.manage"] },
@@ -68,7 +68,7 @@ export default function AdminWorkspaceSidebar({ section, onSectionChange, requir
         const links = group.links.filter((item) => has(item.permissions));
         return <section className="admin-nav-group" key={group.title}>
           <h2>{group.title}</h2>
-          {links.length ? links.map((item) => <Link key={item.href} href={item.href} aria-current={item.href === pathname ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name={item.icon} /><span>{item.title}</span></Link>) : <p className="admin-nav-group-empty">No granted tools</p>}
+          {links.length ? links.map((item) => <Link key={item.href} href={item.href} aria-current={item.href === pathname ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }} title={item.description}><AppIcon name={item.icon} /><span>{item.title}</span></Link>) : <p className="admin-nav-group-empty">No granted tools</p>}
         </section>;
       })}
       {!superAdmin && canReviewClientRequests(user) && <Link href="/admin/requests" aria-current={section === "requests" ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="calendar-check" /><span>Client requirements</span></Link>}

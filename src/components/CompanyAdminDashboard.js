@@ -53,6 +53,23 @@ export default function CompanyAdminDashboard({ user }) {
         <div className="company-hero-copy"><h2>Events</h2></div>
         <Link className="btn btn-primary" href="/admin/conferences">Create or manage event <AppIcon name="arrow-right" /></Link>
       </section>
+      <section className="company-workflow-grid" aria-label="Company workflow">
+        <Link className="company-workflow-card" href="/admin/conferences">
+          <span>1</span><div><strong>Set up event</strong><small>Dates, venue, registration and schedule</small></div>
+        </Link>
+        <Link className="company-workflow-card" href="/admin/registrations">
+          <span>2</span><div><strong>Manage attendees</strong><small>Review applications, passes and gate entry</small></div>
+        </Link>
+        <Link className="company-workflow-card" href="/admin/speaker-applications">
+          <span>3</span><div><strong>Scientific program</strong><small>Speakers, research, sessions and topics</small></div>
+        </Link>
+        <Link className="company-workflow-card" href="/admin/sponsors">
+          <span>4</span><div><strong>Plan operations</strong><small>Sponsors, hotels, meals and exhibitors</small></div>
+        </Link>
+        <Link className="company-workflow-card" href="/admin/reports">
+          <span>5</span><div><strong>Review results</strong><small>Staff, certificates and event reports</small></div>
+        </Link>
+      </section>
       {error && <div className="alert alert-danger" role="alert">{error}<button className="btn btn-outline-secondary ms-2" onClick={() => { setLoaded(false); setAttempt((value) => value + 1); }}>Retry counts</button></div>}
       <section className="company-stat-grid" aria-label="Company totals">
         {[

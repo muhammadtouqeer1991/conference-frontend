@@ -185,6 +185,13 @@
 .company-workspace-summary { display: flex; justify-content: space-between; align-items: center; gap: 28px; margin-bottom: 24px !important; border-left: 4px solid #ff7518 !important; }
 .company-hero-copy { max-width: 680px; }
 .company-workspace-summary h2 { font-size: 28px; margin: 8px 0 10px; }
+.company-workflow-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 16px 0 20px; }
+.company-workflow-card { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px; border: 1px solid #e3e0dc; border-radius: 8px; background: #fff; color: #252422; text-decoration: none; }
+.company-workflow-card:hover { border-color: #ff7518; color: #252422; background: #fffaf7; }
+.company-workflow-card > span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; background: #ff7518; color: #fff; font-size: 11px; font-weight: 800; }
+.company-workflow-card div { display: grid; gap: 3px; min-width: 0; }
+.company-workflow-card strong { font-size: 11px; line-height: 1.25; }
+.company-workflow-card small { color: #77716a; font-size: 9px; line-height: 1.35; }
 .company-section-title { margin: 28px 0 16px; }
 .company-section-title h2 { font-size: 22px; margin: 6px 0; }
 .company-section-title p { color: #77716a; font-size: 12px; margin: 0; }
@@ -249,6 +256,7 @@
 .company-admin-action h2 { margin-bottom: 6px; }
 .company-admin-action p { margin-bottom: 0; line-height: 1.7; }
 @media (max-width: 575.98px) {
+  .company-workflow-grid { grid-template-columns: minmax(0, 1fr); }
   .mobile-event-actions .btn { flex-basis: calc(50% - 8px); }
   .mobile-session-list li { grid-template-columns: minmax(0, 1fr); gap: 7px; }
   .attendee-current-event { align-items: stretch; flex-direction: column; }
@@ -278,10 +286,12 @@
 .admin-event-type-row label { font-size: 13px; }
 @media (max-width: 1100px) {
   .super-admin-layout { grid-template-columns: 200px minmax(0, 1fr); gap: 20px; }
+  .company-workflow-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .super-admin-client-avatar { display: none; }
   .super-admin-list-labels, .admin-client-request summary { gap: 12px; padding-left: 20px; padding-right: 20px; }
 }
 @media (max-width: 767.98px) {
+  .company-workflow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-tool-content .workspace-inline-form > .d-flex { flex-wrap: wrap; }
   .admin-tool-content .workspace-inline-form > .d-flex .form-control { flex: 1 1 150px; min-width: 0; }
   .requirement-dashboard-header { padding-top: 16px; padding-bottom: 16px; }
