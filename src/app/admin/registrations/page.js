@@ -233,11 +233,11 @@ export default function RegistrationReviewPage() {
 
   const content = <>
       <section className="super-admin-main event-management-workspace">
-        <div className="super-admin-page-heading flex-wrap">
+        <div className="registration-page-heading">
           <div>
-            <p className="super-admin-breadcrumb">WORKSPACE <span>/</span> Delegate registrations</p>
-            <h1>Approve registrations</h1>
-            <p className="text-secondary mb-0">Review applications and create invoices only after approval.</p>
+            <p className="super-admin-breadcrumb">WORKSPACE <span>/</span> ATTENDEES</p>
+            <h1>Registrations</h1>
+            <p>Review applications, verify payment and manage entry passes.</p>
           </div>
           <div className="d-flex flex-wrap gap-2">
             {organizationId && conferenceId && canPerform("conferences.view") && canPerform("payments.view") && <Link className="btn btn-outline-secondary align-self-end" aria-disabled={isSaving} onClick={(event) => { if (isSaving) event.preventDefault(); }} href={financeLink(organizationId, conferenceId)}>Payments &amp; invoices</Link>}
@@ -295,7 +295,13 @@ export default function RegistrationReviewPage() {
           <div className="account-panel d-block"><h2>Select an event</h2><p>Choose an available event to review its registrations.</p></div>
         ) : (
           <>
-            <form className="d-flex flex-wrap gap-2 mb-3" onSubmit={(event) => {
+            <div className="registration-summary-grid" aria-label="Registration summary">
+              <article><span><AppIcon name="user-doctor" /></span><div><small>Shown applications</small><strong>{registrations.length}</strong></div></article>
+              <article><span><AppIcon name="calendar-check" /></span><div><small>Submitted</small><strong>{registrations.filter((item) => item.status === "submitted").length}</strong></div></article>
+              <article><span><AppIcon name="shield-halved" /></span><div><small>Approved</small><strong>{registrations.filter((item) => item.status === "approved").length}</strong></div></article>
+              <article><span><AppIcon name="qrcode" /></span><div><small>Pass issued</small><strong>{registrations.filter((item) => item.pass_id).length}</strong></div></article>
+            </div>
+            <form className="registration-filter-bar" onSubmit={(event) => {
               event.preventDefault();
               const nextSearch = search.trim();
               if (nextSearch === submittedSearch) return;
