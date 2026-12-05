@@ -56,8 +56,10 @@ export default function AdminWorkspaceSidebar({ section, onSectionChange, requir
   const { user } = useEventSession();
   const pathname = usePathname();
   const superAdmin = user?.roles?.includes("super-admin");
+  const companyAdmin = Boolean(user?.organizations?.some((organization) => organization.role === "conference-organizer"));
   const teamPermissions = user?.organizations?.flatMap((organization) => organization.permissions || []) || [];
-  const has = (permissions) => permissions.some((permission) => user?.permissions?.includes(permission) || teamPermissions.includes(permission));
+  const has = (permissions) => companyAdmin
+    || permissions.some((permission) => user?.permissions?.includes(permission) || teamPermissions.includes(permission));
   return <aside className="super-admin-sidebar" aria-label="Event management navigation">
     <div className="super-admin-sidebar-title"><span className="super-admin-shield"><AppIcon name="shield-halved" /></span><div><strong>Admin workspace</strong><small>The Event Stories</small></div></div>
     <span className="super-admin-nav-label">WORKSPACE</span>

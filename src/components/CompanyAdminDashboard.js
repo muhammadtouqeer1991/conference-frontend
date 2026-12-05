@@ -20,6 +20,7 @@ function MiniBars({ values, label }) {
 
 export default function CompanyAdminDashboard({ user }) {
   const teams = useMemo(() => user.organizations || [], [user.organizations]);
+  const companyAdmin = teams.some((team) => team.role === "conference-organizer");
   const [overview, setOverview] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
@@ -62,7 +63,7 @@ export default function CompanyAdminDashboard({ user }) {
     { title: "Group registrations", description: "Review institutional invitations and their attendee applications.", href: "/admin/registration-groups", icon: "user-doctor", permission: "registrations.view" },
     { title: "Communications", description: "Send approved in-app updates and emergency event alerts.", href: "/admin/communications", icon: "bell", permission: "communications.manage" },
     { title: "Reports", description: "Review attendance, participation and operational totals for your events.", href: "/admin/reports", icon: "chart-line", permission: "reports.view" },
-  ].filter((action) => user.permissions?.includes(action.permission) || teams.some((team) => team.permissions?.includes(action.permission)));
+  ].filter((action) => companyAdmin || user.permissions?.includes(action.permission) || teams.some((team) => team.permissions?.includes(action.permission)));
 
   return <div className="super-admin-layout">
     <AdminWorkspaceSidebar section="overview" />
