@@ -299,6 +299,10 @@
 .program-session-card:hover { border-color: #ffc99f; }
 .program-speaker-workspace { display: grid; grid-template-columns: minmax(260px, .75fr) minmax(0, 1.25fr); gap: 14px; }
 .program-speaker-workspace > section { margin-top: 0 !important; }
+.program-speaker-roster { padding: 16px; border: 1px solid #e7e9ed; border-radius: 12px; background: #fafbfc; }
+.program-roster-heading { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.program-roster-heading span { color: #a94a14; font-size: 9px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; }
+.program-roster-heading h2 { margin: 0; font-size: 16px; line-height: 1.25; }
 .venue-setup-tabs a { display: flex; align-items: center; gap: 9px; min-width: 180px; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; background: white; color: #626774; font-size: 12px; font-weight: 650; text-decoration: none; }
 .venue-setup-tabs a span { display: grid; gap: 2px; }
 .venue-setup-tabs a small { color: #969aa4; font-size: 9px; font-weight: 500; }

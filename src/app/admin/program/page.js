@@ -507,8 +507,8 @@ export default function ProgramPage() {
                 </div>
               </form>
 
-              <section className="mt-4">
-                <h2 className="h5 mb-3">Speaker roster</h2>
+              <section className="program-speaker-roster">
+                <div className="program-roster-heading"><span>Roster</span><h2>Speaker roster</h2></div>
                 {speakers.length === 0 ? <p className="text-secondary">Add speakers to assign them to program sessions.</p> : (
                   <div className="d-grid gap-2">
                     {speakers.map((speaker) => (
