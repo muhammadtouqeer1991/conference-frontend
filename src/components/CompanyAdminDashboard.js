@@ -47,10 +47,10 @@ export default function CompanyAdminDashboard({ user }) {
     <AdminWorkspaceSidebar section="overview" />
     <div className="super-admin-main">
       <div className="super-admin-page-heading">
-        <div><p className="super-admin-breadcrumb">COMPANY WORKSPACE <span>/</span> Dashboard</p><h1>Company admin dashboard</h1><p>Welcome, {user.name}. You can manage only the event teams assigned to your account.</p></div>
+        <div><p className="super-admin-breadcrumb">COMPANY</p><h1>{teams.length === 1 ? teams[0].name : "Company dashboard"}</h1></div>
       </div>
       <section className="account-panel d-block company-workspace-summary">
-        <div className="company-hero-copy"><span className="eyebrow">YOUR COMPANY WORKSPACE</span><h2>{teams.length === 1 ? teams[0].name : `${teams.length} assigned event teams`}</h2><p>Manage events, registrations, payments, programs, attendance and post-event reporting from one company-scoped workspace.</p></div>
+        <div className="company-hero-copy"><h2>Events</h2></div>
         <Link className="btn btn-primary" href="/admin/conferences">Create or manage event <AppIcon name="arrow-right" /></Link>
       </section>
       {error && <div className="alert alert-danger" role="alert">{error}<button className="btn btn-outline-secondary ms-2" onClick={() => { setLoaded(false); setAttempt((value) => value + 1); }}>Retry counts</button></div>}
@@ -64,7 +64,7 @@ export default function CompanyAdminDashboard({ user }) {
           ["Exhibitors", totals.exhibitors, "building"],
           ["Meals configured", totals.meals, "utensils"],
           ["Meals redeemed", totals.redeemed, "utensils"],
-        ].map(([label, value, icon]) => <article className="super-admin-stat" key={label}><div className="super-admin-stat-top"><h2>{label}</h2><span className="super-admin-stat-icon"><AppIcon name={icon} /></span></div><strong>{loaded ? value : "—"}</strong><p>Across assigned event teams</p></article>)}
+        ].map(([label, value, icon]) => <article className="super-admin-stat" key={label}><div className="super-admin-stat-top"><h2>{label}</h2><span className="super-admin-stat-icon"><AppIcon name={icon} /></span></div><strong>{loaded ? value : "—"}</strong></article>)}
       </section>
       {loaded && <section className="row g-4 mb-4 company-chart-row">
         <div className="col-lg-6"><article className="account-panel d-block"><h2>Company registrations</h2><MiniBars label="Registration and attendance totals" values={[
