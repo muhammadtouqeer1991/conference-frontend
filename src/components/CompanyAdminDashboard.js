@@ -20,7 +20,6 @@ function MiniBars({ values, label }) {
 
 export default function CompanyAdminDashboard({ user }) {
   const teams = useMemo(() => user.organizations || [], [user.organizations]);
-  const companyAdmin = teams.some((team) => team.role === "conference-organizer");
   const [overview, setOverview] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
@@ -44,27 +43,6 @@ export default function CompanyAdminDashboard({ user }) {
     meals: totalOf(overview, "meals.configured"),
     redeemed: totalOf(overview, "meals.redeemed"),
   };
-  const actions = [
-    { title: "Submit client request", description: "Tell the platform team the event scope, venue, catering, program, dates and budget before quotation.", href: "/client-requirement", icon: "calendar-check", permission: "conferences.manage" },
-    { title: "Requests & quotes", description: "Review quotations, request changes or accept the approved plan before private event setup.", href: "/event-requests", icon: "calendar-days", permission: "conferences.manage" },
-    { title: "Approved events", description: "Complete and manage private drafts created from accepted client quotations; direct creation is disabled.", href: "/admin/conferences", icon: "calendar-days", permission: "conferences.manage" },
-    { title: "Event categories", description: "Create event classification options separately from venue and hall setup.", href: "/admin/setup?section=categories", icon: "calendar-check", permission: "conferences.manage" },
-    { title: "Venues & halls", description: "Create company venues, halls, seats and conference setup resources.", href: "/admin/setup", icon: "building", permission: "conferences.manage" },
-    { title: "Registrations", description: "Review attendee applications, approvals, invoices and passes.", href: "/admin/registrations", icon: "user-doctor", permission: "registrations.view" },
-    { title: "Program", description: "Manage published sessions, speakers, halls and timings.", href: "/admin/program", icon: "calendar-check", permission: "conferences.manage" },
-    { title: "Gate & passes", description: "Configure entry gates, scan QR entry and manage issued badges.", href: "/admin/attendance", icon: "qrcode", permission: "attendance.scan" },
-    { title: "Payments & history", description: "Verify payments/refunds and review each attendee's transaction history.", href: "/admin/finance", icon: "chart-line", permission: "payments.view" },
-    { title: "Sponsors & exhibitors", description: "Manage sponsor packages, stalls, floor maps and booking decisions.", href: "/admin/sponsors", icon: "building", permission: "sponsors.manage" },
-    { title: "Hotels", description: "Create hotel room inventory and review delegate reservations.", href: "/admin/hotels", icon: "building", permission: "hotels.manage" },
-    { title: "Meals & catering", description: "Configure day-wise lunch, hi-tea and QR meal entitlements.", href: "/admin/catering", icon: "utensils", permission: "catering.view" },
-    { title: "Research & speakers", description: "Review abstracts, speaker applications, assignments and private presentations.", href: "/admin/research", icon: "heart-pulse", permission: "research.review" },
-    { title: "Staff duties", description: "Assign gates/sessions and record staff attendance.", href: "/admin/staff", icon: "user-doctor", permission: "staff.manage" },
-    { title: "Certificates", description: "Configure templates and issue delegate, faculty, speaker or sponsor certificates.", href: "/admin/certificates", icon: "shield-halved", permission: "certificates.manage" },
-    { title: "Group registrations", description: "Review institutional invitations and their attendee applications.", href: "/admin/registration-groups", icon: "user-doctor", permission: "registrations.view" },
-    { title: "Communications", description: "Send approved in-app updates and emergency event alerts.", href: "/admin/communications", icon: "bell", permission: "communications.manage" },
-    { title: "Reports", description: "Review attendance, participation and operational totals for your events.", href: "/admin/reports", icon: "chart-line", permission: "reports.view" },
-  ].filter((action) => companyAdmin || user.permissions?.includes(action.permission) || teams.some((team) => team.permissions?.includes(action.permission)));
-
   return <div className="super-admin-layout">
     <AdminWorkspaceSidebar section="overview" />
     <div className="super-admin-main">
@@ -101,12 +79,6 @@ export default function CompanyAdminDashboard({ user }) {
           { label: "Meals redeemed", value: totals.redeemed },
         ]} /></article></div>
       </section>}
-      <div className="company-section-title"><span className="eyebrow">QUICK ACCESS</span><h2>Operations by workflow</h2><p>Open the most common tools for this company. Every tool remains permission-checked and event-team scoped.</p></div>
-      <div className="company-admin-actions">
-        {actions.map((action) => <Link className="account-panel company-admin-action" href={action.href} key={action.href}>
-          <span className="admin-shortcut-icon"><AppIcon name={action.icon} /></span><span><h2>{action.title}</h2><p>{action.description}</p></span><AppIcon name="arrow-right" />
-        </Link>)}
-      </div>
     </div>
   </div>;
 }
