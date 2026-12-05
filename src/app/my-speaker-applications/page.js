@@ -23,7 +23,7 @@ export default function MySpeakerApplicationsPage() {
     return () => { active = false; };
   }, [router]);
   return <EventDashboardShell personal><section className="workspace-content personal-tool-content">
-    <h1>My speaker applications</h1><p className="text-secondary">Apply from an upcoming event page. After approval, the event team assigns your speaker profile to sessions. Your account roles and entry registration stay separate.</p>
+    <h1>My speaker applications</h1><p className="text-secondary">Apply from an upcoming event page. After approval, this account receives speaker access and the event team assigns its profile to sessions. Presentation files remain private and session-scoped; entry registration, passes and company-admin access stay separate.</p>
     <p><Link href="/conferences">Browse events</Link></p>
     <p><Link href="/my-faculty">Submit private COI declaration & manage faculty invitations</Link>. New speaker approval requires independent review of your latest declaration.</p>
     {error && <p role="alert" className="alert alert-danger">{error}</p>}

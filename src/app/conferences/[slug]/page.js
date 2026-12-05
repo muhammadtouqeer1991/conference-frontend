@@ -364,7 +364,7 @@ function ConferenceDetails() {
           </div>
         </div>
           <section className="account-panel d-block mt-4">
-            <h2>Apply as a speaker</h2><p className="text-secondary">Submit your background and proposed talk for organizer approval. Approval creates a speaker profile, not an account role or entry pass. Upload private presentation PDFs from My speaker applications after session assignment.</p>
+            <h2>Apply as a speaker</h2><p className="text-secondary">Submit your background and proposed talk for organizer approval. Approved applicants receive separate speaker access and an event speaker profile. They can upload private presentation PDFs for assigned sessions. Entry passes and company-admin access remain separate.</p>
             <p>After applying, submit your private <Link href="/my-faculty">conflict-of-interest declaration</Link>. New speaker approval requires independent organizer review of its latest version.</p>
             {speakerError && <p role="alert" className="alert alert-danger">{speakerError}</p>}{speakerNotice && <p role="status" className="alert alert-success">{speakerNotice} <Link href="/my-speaker-applications">My speaker applications</Link></p>}
             {!user ? <p><Link href={`/login?redirect=${encodeURIComponent(`/conferences/${slug}`)}`}>Sign in to apply</Link></p> : new Date(conference.starts_at) <= new Date() ? <p>Speaker applications are closed because this event has started.</p> : <form onSubmit={async (event) => {
