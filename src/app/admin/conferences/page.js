@@ -87,6 +87,7 @@ export default function ConferencesPage() {
   const [draftSetupError, setDraftSetupError] = useState("");
   const [showCategoryForm, setShowCategoryForm] = useState(false);
   const [showVenueForm, setShowVenueForm] = useState(false);
+  const [openActionsId, setOpenActionsId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -638,19 +639,29 @@ export default function ConferencesPage() {
                                 {canManage && conference.status === "draft" && <button className="btn btn-sm btn-outline-secondary" disabled={isSaving || Boolean(draftSetupId)} onClick={() => handleToggleDelegateCategories(conference)}>
                                   {delegateCategoriesConference?.id === conference.id ? "Close categories" : "Fees & categories"}
                                 </button>}
-                                <details className="event-actions-more">
-                                  <summary>More actions</summary>
+                                <div className="event-actions-more">
+                                  <button
+                                    type="button"
+                                    className="event-actions-toggle"
+                                    aria-expanded={openActionsId === conference.id}
+                                    disabled={isSaving || Boolean(draftSetupId)}
+                                    onClick={() => setOpenActionsId((current) => current === conference.id ? "" : conference.id)}
+                                  >
+                                    More actions
+                                  </button>
+                                  {openActionsId === conference.id && (
                                   <div className="event-actions-popover">
                                     {!draftSetupId && hasTeamPermission(user, organizationId, "conferences.view") && hasTeamPermission(user, organizationId, "registrations.view") && <Link href={`/admin/registrations?organizationId=${encodeURIComponent(organizationId)}&conferenceId=${encodeURIComponent(conference.id)}`}>Registrations</Link>}
                                     {!draftSetupId && conference.status === "published" && hasTeamPermission(user, organizationId, "attendance.scan") && <Link href={`/admin/attendance?organizationId=${encodeURIComponent(organizationId)}&conferenceId=${encodeURIComponent(conference.id)}`}>Gate check-in</Link>}
                                     {!draftSetupId && (hasTeamPermission(user, organizationId, "attendance.scan") || hasTeamPermission(user, organizationId, "reports.view")) && <Link href={`/admin/session-attendance?organizationId=${encodeURIComponent(organizationId)}&conferenceId=${encodeURIComponent(conference.id)}`}>Session attendance</Link>}
                                     {!draftSetupId && conference.status === "published" && hasTeamPermission(user, organizationId, "staff.manage") && <Link href={`/admin/gates?organizationId=${encodeURIComponent(organizationId)}&conferenceId=${encodeURIComponent(conference.id)}`}>Entry gates</Link>}
-                                    {canManage && conference.status === "draft" && <button type="button" disabled={isSaving || Boolean(draftSetupId)} onClick={() => handlePublish(conference)}>Publish event</button>}
-                                    {canManage && <button type="button" disabled={isSaving || Boolean(draftSetupId)} onClick={() => handlePaymentPolicy(conference)}>Payments: {conference.requires_payment ? "required" : "optional"}</button>}
-                                    {canManage && <button type="button" disabled={isSaving || Boolean(draftSetupId)} onClick={() => handleToggleDelegateCategories(conference)}>Registration categories</button>}
-                                    {canManage && <button className="danger" type="button" disabled={isSaving || Boolean(draftSetupId)} onClick={() => handleArchive(conference)}>Archive event</button>}
+                                    {canManage && conference.status === "draft" && <button type="button" disabled={isSaving || Boolean(draftSetupId)} onClick={() => { setOpenActionsId(""); handlePublish(conference); }}>Publish event</button>}
+                                    {canManage && <button type="button" disabled={isSaving || Boolean(draftSetupId)} onClick={() => { setOpenActionsId(""); handlePaymentPolicy(conference); }}>Payments: {conference.requires_payment ? "required" : "optional"}</button>}
+                                    {canManage && <button type="button" disabled={isSaving || Boolean(draftSetupId)} onClick={() => { setOpenActionsId(""); handleToggleDelegateCategories(conference); }}>Registration categories</button>}
+                                    {canManage && <button className="danger" type="button" disabled={isSaving || Boolean(draftSetupId)} onClick={() => { setOpenActionsId(""); handleArchive(conference); }}>Archive event</button>}
                                   </div>
-                                </details>
+                                  )}
+                                </div>
                               </div>
                             </td>
                           </tr>
