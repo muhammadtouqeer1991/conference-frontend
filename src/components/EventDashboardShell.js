@@ -64,6 +64,10 @@ export default function EventDashboardShell({ children, disabled = false, onLogo
               else if (pathname === "/client-requirement") onDashboardNavigate?.(event);
             }}><AppIcon name="user-doctor" /><span>Group registration</span></Link>
             </section>
+            <section className="account-nav-group" aria-labelledby="account-speaker-heading">
+            <h2 id="account-speaker-heading">Speaker access</h2>
+            <Link href="/my-speaker-applications" aria-current={pathname === "/my-speaker-applications" ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="heart-pulse" /><span>My speaker applications</span></Link>
+            </section>
             {canReviewClientRequests(session.user) && <Link className="account-management-link" href="/admin/requests" aria-disabled={disabled} onClick={(event) => {
               if (disabled) event.preventDefault();
               else if (pathname === "/client-requirement") onDashboardNavigate?.(event);
