@@ -68,10 +68,13 @@ export default function ProgramPage() {
   const [editingSpeakerId, setEditingSpeakerId] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [programStep, setProgramStep] = useState(1);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
   const selectedConference = conferences.find((conference) => conference.id === conferenceId);
+  const publishedSessions = sessions.filter((session) => session.status === "published").length;
+  const draftSessions = sessions.filter((session) => session.status === "draft").length;
   const halls = useMemo(() => {
     const venue = venues.find((item) => item.id === selectedConference?.venue?.id);
     return venue?.halls || [];
@@ -304,14 +307,15 @@ export default function ProgramPage() {
         <Link className="btn btn-outline-secondary" href="/admin">Dashboard</Link>
       </header>
       <section className="workspace-content container">
-        <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div className="program-page-heading">
           <div>
-            <span className="eyebrow">SCIENTIFIC PROGRAM</span>
-            <h1>Event schedule</h1>
-            <p className="text-secondary mb-0">Manage speaker profiles and keep sessions conflict-free.</p>
-            <Link href={`/admin/speaker-applications?organizationId=${encodeURIComponent(organizationId)}&conferenceId=${encodeURIComponent(conferenceId)}`}>Review faculty declarations & invite chairs/moderators</Link>
+            <p className="super-admin-breadcrumb">WORKSPACE <span>/</span> SCIENTIFIC PROGRAM</p>
+            <h1>Event program</h1>
+            <p>Build the schedule: set up speakers, add sessions, then publish the program.</p>
           </div>
-          <div className="d-flex flex-wrap gap-2">
+          <Link className="btn btn-outline-secondary" href={`/admin/speaker-applications?organizationId=${encodeURIComponent(organizationId)}&conferenceId=${encodeURIComponent(conferenceId)}`}>Review speaker applications</Link>
+        </div>
+        <div className="program-context-bar">
             <div>
               <label className="form-label" htmlFor="program-organization">Event team</label>
               <select id="program-organization" className="form-select" value={organizationId} onChange={(event) => {
@@ -336,11 +340,25 @@ export default function ProgramPage() {
                 {conferences.map((conference) => <option value={conference.id} key={conference.id}>{conference.name}</option>)}
               </select>
             </div>
-          </div>
         </div>
 
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
         {notice && <div className="alert alert-success" role="status">{notice}</div>}
+        {conferenceId && selectedConference && (
+          <div className="program-summary-grid" aria-label="Program summary">
+            <article><span><AppIcon name="calendar-days" /></span><div><small>Sessions</small><strong>{sessions.length}</strong></div></article>
+            <article><span><AppIcon name="heart-pulse" /></span><div><small>Speakers</small><strong>{speakers.length}</strong></div></article>
+            <article><span><AppIcon name="calendar-check" /></span><div><small>Published</small><strong>{publishedSessions}</strong></div></article>
+            <article><span><AppIcon name="building" /></span><div><small>Drafts</small><strong>{draftSessions}</strong></div></article>
+          </div>
+        )}
+        {conferenceId && selectedConference && (
+          <nav className="program-step-tabs" aria-label="Program setup steps">
+            <button type="button" className={programStep === 1 ? "active" : ""} onClick={() => setProgramStep(1)}><span>1</span><div><strong>Speakers</strong><small>Add profiles and applications</small></div></button>
+            <button type="button" className={programStep === 2 ? "active" : ""} onClick={() => setProgramStep(2)}><span>2</span><div><strong>Sessions</strong><small>Add time, room and session details</small></div></button>
+            <button type="button" className={programStep === 3 ? "active" : ""} onClick={() => setProgramStep(3)}><span>3</span><div><strong>Schedule</strong><small>Review and publish the program</small></div></button>
+          </nav>
+        )}
 
         {organizations.length === 0 && !isLoading ? (
           <div className="account-panel"><div><h2>No organization access</h2><p>Your account does not have a program management workspace.</p></div></div>
@@ -348,9 +366,10 @@ export default function ProgramPage() {
           <div className="account-panel"><div><h2>No conferences available</h2><p>Create a conference before setting up its scientific program.</p><Link className="btn btn-primary" href="/admin/conferences">Manage conferences</Link></div></div>
         ) : (
           <div className="row g-4 align-items-start">
-            <div className="col-lg-7">
-              <form className="account-panel d-block" onSubmit={handleSaveSession}>
-                <h2 className="mb-3">{editingSessionId ? "Edit session" : "Add session"}</h2>
+            <div className="col-lg-12">
+              {programStep === 2 && (
+              <form className="account-panel d-block program-session-form" onSubmit={handleSaveSession}>
+                <div className="program-card-heading"><span>{editingSessionId ? "EDIT" : "NEW"}</span><div><h2>{editingSessionId ? "Edit session" : "Add session"}</h2><p>Set the time, room and speakers for one program item.</p></div></div>
                 <div className="row g-3">
                   <div className="admin-form-section"><h3>1. Session details</h3><p>Name the talk or activity and choose its type.</p></div>
                   <div className="col-md-8">
@@ -406,11 +425,12 @@ export default function ProgramPage() {
                       <option value="">Not assigned</option>
                       {halls.map((hall) => <option value={hall.id} key={hall.id}>{hall.name}</option>)}
                     </select>
+                    {!halls.length && <small className="d-block mt-1"><Link href="/admin/setup">Add a venue and halls</Link> before assigning rooms.</small>}
                   </div>
                   <div className="col-md-6">
                     <fieldset className="speaker-picker">
                       <legend className="form-label">Speakers (optional)</legend>
-                      {speakers.length === 0 ? <p className="small text-secondary mb-0">Add a speaker profile first using the speaker form.</p> : speakers.map((speaker) => (
+                      {speakers.length === 0 ? <div className="program-inline-empty"><strong>No speaker profiles yet</strong><p>Add a profile using the speaker form, then return to assign it.</p></div> : speakers.map((speaker) => (
                         <label className="speaker-choice" key={speaker.id}>
                           <input type="checkbox" className="form-check-input" checked={sessionForm.speaker_ids.includes(speaker.id)} onChange={(event) => setSessionForm({
                             ...sessionForm,
@@ -427,15 +447,17 @@ export default function ProgramPage() {
                   {editingSessionId && <button className="btn btn-outline-secondary" type="button" onClick={() => { setEditingSessionId(""); setSessionForm(initialSession); }}>Cancel edit</button>}
                 </div>
               </form>
+              )}
 
+              {programStep === 3 && (
               <section className="mt-4">
-                <h2 className="h5 mb-3">Scheduled sessions</h2>
+                <div className="program-section-heading"><div><span className="eyebrow">PROGRAM TIMELINE</span><h2>Scheduled sessions</h2></div><span className="role-tag">{sessions.length} total</span></div>
                 {isLoading ? <div className="dashboard-loading"><span className="spinner-border text-primary" role="status" /><p>Loading program...</p></div> : sessions.length === 0 ? (
                   <div className="account-panel"><div><h2>No sessions scheduled</h2><p>Create a draft session, then publish it when the details are ready.</p></div></div>
                 ) : (
                   <div className="d-grid gap-3">
                     {sessions.map((session) => (
-                      <article className="account-panel d-block" key={session.id}>
+                      <article className="program-session-card" key={session.id}>
                         <div className="d-flex justify-content-between gap-3">
                           <div>
                             <span className="role-tag">{session.status} · {session.session_type.replaceAll("_", " ")}</span>
@@ -456,11 +478,13 @@ export default function ProgramPage() {
                   </div>
                 )}
               </section>
+              )}
             </div>
 
-            <aside className="col-lg-5">
-              <form className="account-panel d-block" onSubmit={handleCreateSpeaker}>
-                <h2 className="mb-3">{editingSpeakerId ? "Edit speaker profile" : "Add speaker profile"}</h2>
+            {programStep === 1 && (
+            <aside className="col-lg-12 program-speaker-workspace">
+              <form className="account-panel d-block program-speaker-form" onSubmit={handleCreateSpeaker}>
+                <div className="program-card-heading"><span>{editingSpeakerId ? "EDIT" : "NEW"}</span><div><h2>{editingSpeakerId ? "Edit speaker" : "Add speaker"}</h2><p>Speaker profiles are used across assigned sessions.</p></div></div>
                 <div className="mb-3">
                   <label className="form-label" htmlFor="speaker-name">Name</label>
                   <input id="speaker-name" className="form-control" required maxLength={150} value={speakerForm.name} onChange={(event) => setSpeakerForm({ ...speakerForm, name: event.target.value })} />
@@ -503,6 +527,7 @@ export default function ProgramPage() {
                 )}
               </section>
             </aside>
+            )}
           </div>
         )}
       </section>
