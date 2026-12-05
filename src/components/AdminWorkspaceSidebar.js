@@ -54,7 +54,7 @@ export default function AdminWorkspaceSidebar({ section, onSectionChange, requir
     || permissions.some((permission) => user?.permissions?.includes(permission) || teamPermissions.includes(permission));
   return <aside className="super-admin-sidebar" aria-label="Event management navigation">
     <div className="super-admin-sidebar-title"><span className="super-admin-shield"><AppIcon name="shield-halved" /></span><div><strong>{companyAdmin ? "Company workspace" : "Admin workspace"}</strong></div></div>
-    <span className="super-admin-nav-label">WORKSPACE</span>
+    {!companyAdmin && <span className="super-admin-nav-label">WORKSPACE</span>}
     <nav>
       {sections.filter((item) => superAdmin || item.id === "overview").map((item) => <Link key={item.id} href={item.id === "overview" ? "/admin" : `/admin?section=${item.id}`} aria-current={section === item.id ? "page" : undefined} aria-disabled={disabled} onClick={(event) => {
         if (disabled) event.preventDefault();
@@ -68,7 +68,7 @@ export default function AdminWorkspaceSidebar({ section, onSectionChange, requir
         const links = group.links.filter((item) => has(item.permissions));
         return <section className="admin-nav-group" key={group.title}>
           <h2>{group.title}</h2>
-          {links.length ? links.map((item) => <Link key={item.href} href={item.href} aria-current={item.href === pathname ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }} title={item.description}><AppIcon name={item.icon} /><span>{item.title}</span></Link>) : <p className="admin-nav-group-empty">No granted tools</p>}
+          {links.length ? links.map((item) => <Link key={item.href} href={item.href} aria-current={item.href === pathname ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name={item.icon} /><span>{item.title}</span></Link>) : <p className="admin-nav-group-empty">No granted tools</p>}
         </section>;
       })}
       {!superAdmin && canReviewClientRequests(user) && <Link href="/admin/requests" aria-current={section === "requests" ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="calendar-check" /><span>Client requirements</span></Link>}

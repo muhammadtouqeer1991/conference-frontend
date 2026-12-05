@@ -46,12 +46,13 @@ export default function CompanyAdminDashboard({ user }) {
   return <div className="super-admin-layout">
     <AdminWorkspaceSidebar section="overview" />
     <div className="super-admin-main">
-      <div className="super-admin-page-heading">
-        <div><p className="super-admin-breadcrumb">COMPANY</p><h1>{teams.length === 1 ? teams[0].name : "Company dashboard"}</h1></div>
+      <div className="company-dashboard-heading">
+        <div><p>Company workspace</p><h1>{teams.length === 1 ? teams[0].name : "Company dashboard"}</h1></div>
+        <Link className="btn btn-primary" href="/admin/conferences"><AppIcon name="calendar-days" /> Manage events</Link>
       </div>
-      <section className="account-panel d-block company-workspace-summary">
-        <div className="company-hero-copy"><h2>Events</h2></div>
-        <Link className="btn btn-primary" href="/admin/conferences">Create or manage event <AppIcon name="arrow-right" /></Link>
+      <section className="company-overview-card">
+        <div><span className="eyebrow">TODAY&apos;S OVERVIEW</span><h2>{loaded ? totals.events : "—"} active event workspace{totals.events === 1 ? "" : "s"}</h2><p>{loaded ? `${totals.registrations} registrations · ${totals.checkedIn} checked in` : "Loading company activity..."}</p></div>
+        <Link href="/admin/conferences" aria-label="Open events"><AppIcon name="arrow-right" /></Link>
       </section>
       <section className="company-workflow-grid" aria-label="Company workflow">
         <Link className="company-workflow-card" href="/admin/conferences">
