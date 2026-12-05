@@ -17,6 +17,10 @@ export default function EventDashboardShell({ children, disabled = false, onLogo
   const pathname = usePathname();
   const session = useEventSession();
   const Content = contentAsDiv ? "div" : "main";
+  const speakerOnly = Boolean(
+    session.user?.roles?.includes("speaker")
+      && !session.user?.roles?.some((role) => ["super-admin", "conference-organizer", "doctor-delegate", "sponsor-exhibitor", "staff-volunteer"].includes(role))
+  );
   useEffect(() => {
     if (!session.loading && !session.error && !session.user) {
       const destination = preserveSearch ? `${pathname}${window.location.search}` : pathname;
@@ -41,6 +45,9 @@ export default function EventDashboardShell({ children, disabled = false, onLogo
               if (disabled) event.preventDefault();
               else if (pathname !== "/admin") onDashboardNavigate?.(event);
             }}><AppIcon name="chart-line" /><span>Dashboard</span></Link>
+            {speakerOnly ? <>
+            <Link href="/notifications" aria-current={pathname === "/notifications" ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="bell" /><span>Alerts</span></Link>
+            </> : <>
             <section className="account-nav-group" aria-labelledby="account-attending-heading">
             <h2 id="account-attending-heading">My event journey</h2>
             <Link href="/conferences" aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="calendar-days" /><span>Find an event</span></Link>
@@ -64,6 +71,7 @@ export default function EventDashboardShell({ children, disabled = false, onLogo
               else if (pathname === "/client-requirement") onDashboardNavigate?.(event);
             }}><AppIcon name="user-doctor" /><span>Group registration</span></Link>
             </section>
+            </>}
             <section className="account-nav-group" aria-labelledby="account-speaker-heading">
             <h2 id="account-speaker-heading">Speaker access</h2>
             <Link href="/my-speaker-applications" aria-current={pathname === "/my-speaker-applications" ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="heart-pulse" /><span>My speaker applications</span></Link>
