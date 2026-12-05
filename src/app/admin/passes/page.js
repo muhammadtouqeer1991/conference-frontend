@@ -7,6 +7,7 @@ import AdminEventScope, { useAdminEventScope } from "@/components/AdminEventScop
 import { eventPath, getAllRecords } from "@/services/admin-events";
 import { getApiError } from "@/services/auth";
 import { api } from "@/services/api";
+import AppIcon from "@/components/AppIcon";
 
 export default function PassesPage() {
   const scope = useAdminEventScope();
@@ -64,22 +65,30 @@ function PassWorkspace({ scope }) {
   const visible = passes.filter((pass) => (!status || pass.status === status)
     && `${pass.attendee_name} ${pass.registration_number}`.toLowerCase().includes(search.trim().toLowerCase()));
   const printable = passes.filter((pass) => pass.status === "active" && selected.includes(pass.id));
+  const activeCount = passes.filter((pass) => pass.status === "active").length;
+  const enteredCount = passes.filter((pass) => Boolean(pass.checked_in_at)).length;
+  const revokedCount = passes.filter((pass) => pass.status === "revoked").length;
   return <main className="workspace-page">
-    <div className="pass-screen"><header className="workspace-header"><Link href="/admin">Dashboard</Link><Link href="/admin/registrations">Review registrations</Link></header><section className="workspace-content container">
-      <h1>Entry passes & badge printing</h1><p className="text-secondary">Passes are generated automatically after approval when payment is cleared or optional. Print individual cards or select active passes for a badge sheet.</p>
+    <div className="pass-screen"><header className="workspace-header"><Link href="/admin">Dashboard</Link><Link href="/admin/registrations">Registrations</Link></header><section className="workspace-content container">
+      <div className="passes-page-heading"><div><p className="super-admin-breadcrumb">WORKSPACE <span>/</span> ENTRY PASSES</p><h1>Passes & badges</h1><p>Find approved passes, print cards and manage QR/badge status.</p></div><Link className="btn btn-outline-secondary" href="/admin/attendance">Open gate check-in</Link></div>
+      <div className="passes-summary-grid">
+        <article><span><AppIcon name="qrcode" /></span><div><small>Active passes</small><strong>{activeCount}</strong></div></article>
+        <article><span><AppIcon name="shield-halved" /></span><div><small>Entered</small><strong>{enteredCount}</strong></div></article>
+        <article><span><AppIcon name="circle-info" /></span><div><small>Revoked</small><strong>{revokedCount}</strong></div></article>
+      </div>
       <AdminEventScope scope={scope} disabled={saving} />
       {error && <div className="alert alert-danger" role="alert">{error}</div>}
       {notice && <div className="alert alert-success" role="status">{notice}</div>}
       {scope.teamId && !scope.loading && !canView && <p role="alert">You need View registrations permission for this team.</p>}
       {scope.eventId && canView && <>
-      {canManage && <section className="account-panel d-block mb-4"><h2>Pass types & badge labels</h2><p>Default is Delegate. Labels never grant account roles or change main gate/session access. Explicit area rules may grant access using an active pass type; deactivating it removes that type-based entitlement without rewriting printed badge labels. Renaming does not change existing badge text.</p>
+      {canManage && <details className="account-panel d-block mb-4"><summary className="passes-section-summary"><strong>Badge types</strong><span>Labels, not account roles or gate permissions</span></summary>
         <form onSubmit={saveType}><fieldset disabled={saving || loading}><legend className="visually-hidden">Pass type details</legend><div className="d-flex flex-wrap align-items-end gap-3">
           <label>Pass type name<input className="form-control mt-2" required maxLength={80} value={typeForm.name} onChange={(event) => setTypeForm({ ...typeForm, name: event.target.value })} /></label>
           <label className="d-flex gap-2"><input type="checkbox" checked={typeForm.is_active} onChange={(event) => setTypeForm({ ...typeForm, is_active: event.target.checked })} />Available for new assignments</label><button className="btn btn-primary">Save pass type</button>
           {editingTypeId && <button type="button" className="btn btn-outline-secondary" onClick={() => { setEditingTypeId(""); setTypeForm({ name: "", is_active: true }); }}>Cancel type edit</button>}
         </div></fieldset></form>
         <ul className="mt-3">{types.map((type) => <li key={type.id}>{type.name} / {type.is_active ? "Active" : "Inactive"} <button className="btn btn-link btn-sm" disabled={saving} onClick={() => { setEditingTypeId(type.id); setTypeForm({ name: type.name, is_active: type.is_active }); }}>Edit {type.name}</button></li>)}</ul>
-      </section>}
+      </details>}
       {canManage && managingId && <form className="account-panel d-block mb-4" onSubmit={manage}><h2>Manage selected pass</h2><p>{passes.find((pass) => pass.id === managingId)?.attendee_name}. Changes are allowed only before gate entry/certificate issuance. QR replacement preserves the registration, invoice and pass identity; revocation does not issue a refund.</p><fieldset disabled={saving}><legend className="visually-hidden">Pass action</legend>
         <label className="d-block mb-3">Action<select className="form-select mt-2" value={action} onChange={(event) => { setAction(event.target.value); setConfirmed(false); }}><option value="type">Assign badge label</option><option value="replace">Replace QR — invalidate old code</option><option value="revoke">Revoke unused pass</option></select></label>
         {action === "type" && <label className="d-block mb-3">Badge label<select className="form-select mt-2" value={typeId} onChange={(event) => setTypeId(event.target.value)}><option value="">Default Delegate</option>{types.map((type) => <option key={type.id} value={type.id} disabled={!type.is_active}>{type.name}{!type.is_active ? " (Inactive — choose another label)" : ""}</option>)}</select></label>}
@@ -88,7 +97,7 @@ function PassWorkspace({ scope }) {
         <label className="d-flex gap-2 mb-3"><input type="checkbox" required checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />I confirm this change and understand old printouts must be replaced after a QR change.</label>
         <button className="btn btn-primary" disabled={!confirmed || (action === "type" && typeId && !types.some((type) => type.id === typeId && type.is_active))}>Apply pass change</button><button className="btn btn-outline-secondary ms-2" type="button" onClick={() => setManagingId("")}>Cancel pass change</button>
       </fieldset></form>}
-      <div className="d-flex flex-wrap gap-3 mb-4">
+      <div className="passes-filter-bar">
         <label>Search attendee / reference<input className="form-control" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
         <label>Pass status<select className="form-select" value={status} onChange={(event) => setStatus(event.target.value)}><option value="active">Active passes</option><option value="revoked">Revoked passes</option><option value="">All passes</option></select></label>
       </div>
