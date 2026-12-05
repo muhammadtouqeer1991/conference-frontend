@@ -69,6 +69,22 @@
 .event-management-workspace .table td { padding: 16px; }
 .event-management-workspace .table td:first-child { overflow-wrap: anywhere; min-width: 180px; }
 .event-list-label { display: none; }
+.event-page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin: 2px 0 20px; }
+.event-page-heading h1 { margin: 6px 0 4px; font-size: 30px; letter-spacing: -.8px; }
+.event-page-heading p:last-child { margin: 0; color: #7b8089; font-size: 12px; }
+.event-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.event-summary-grid > div { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 9px; align-items: center; min-width: 0; padding: 12px; border: 1px solid #e7e9ed; border-radius: 10px; background: #fff; }
+.event-summary-grid > div > span { grid-row: 1 / 3; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; background: #fff0e5; color: #a94a14; }
+.event-summary-grid small { color: #858b94; font-size: 9px; }
+.event-summary-grid strong { font-size: 20px; line-height: 1.1; }
+.event-action-menu { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 190px; }
+.event-actions-more { position: relative; }
+.event-actions-more summary { list-style: none; cursor: pointer; border: 1px solid #dedfe3; background: #fff; color: #555b66; border-radius: 6px; padding: 5px 9px; font-size: 11px; }
+.event-actions-more summary::-webkit-details-marker { display: none; }
+.event-actions-popover { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: 180px; display: grid; gap: 2px; padding: 6px; border: 1px solid #e2e4e8; border-radius: 9px; background: #fff; box-shadow: 0 10px 28px rgba(35,39,47,.12); }
+.event-actions-popover :is(a, button) { width: 100%; border: 0; border-radius: 6px; background: transparent; color: #4e545e; padding: 8px 9px; text-align: left; text-decoration: none; font-size: 11px; }
+.event-actions-popover :is(a, button):hover { background: #f4f5f7; }
+.event-actions-popover .danger { color: #a74c56; }
 .event-management-workspace .registration-category-panel { position: sticky; left: 0; max-width: calc(100vw - 4rem); }
 .event-management-workspace .event-steps li[aria-current="step"] { border-color: #a94000; color: #a94000; }
 .event-management-workspace .event-steps li[aria-current="step"] span { background: #ff7518; border-color: #ff7518; color: #161616; }
@@ -267,6 +283,8 @@
 .company-admin-action h2 { margin-bottom: 6px; }
 .company-admin-action p { margin-bottom: 0; line-height: 1.7; }
 @media (max-width: 575.98px) {
+  .event-page-heading { align-items: stretch; flex-direction: column; }
+  .event-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .company-workflow-grid { grid-template-columns: minmax(0, 1fr); }
   .mobile-event-actions .btn { flex-basis: calc(50% - 8px); }
   .mobile-session-list li { grid-template-columns: minmax(0, 1fr); gap: 7px; }

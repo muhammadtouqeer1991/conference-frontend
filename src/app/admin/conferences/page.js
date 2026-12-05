@@ -500,12 +500,11 @@ export default function ConferencesPage() {
       <div className="super-admin-layout">
       <AdminWorkspaceSidebar section="conferences" disabled={isSaving || isSavingDelegateCategory} />
       <section className="super-admin-main event-management-workspace">
-        <div className="super-admin-page-heading flex-wrap">
+        <div className="event-page-heading">
           <div>
-            <p className="super-admin-breadcrumb">WORKSPACE <span>/</span> Event setup</p>
+            <p className="super-admin-breadcrumb">WORKSPACE <span>/</span> EVENTS</p>
             <h1>Event setup</h1>
-            <p className="text-secondary mb-0">Manage events and their registration details.</p>
-            <p className="small mt-2 mb-0 company-event-policy">{canCreateDirectly ? "Super Admin can create an event directly or convert an accepted client quotation into a company draft." : "Direct event creation is disabled. Submit a client request, wait for quotation acceptance, and Super Admin will create the approved private draft here."} <Link href={canCreateDirectly ? "/admin?section=requirements" : "/event-requests"}>Open client requests & quotations</Link>.</p>
+            <p>{canCreateDirectly ? "Create and manage events for this company." : "Create a client request, then manage the approved private draft here."}</p>
           </div>
           {organizations.length > 0 && (
             <div>
@@ -536,6 +535,12 @@ export default function ConferencesPage() {
           </div>
         ) : !organizationId ? null : (
           <>
+            <div className="event-summary-grid" aria-label="Event summary">
+              <div><span><AppIcon name="calendar-days" /></span><small>Total events</small><strong>{conferences.length}</strong></div>
+              <div><span><AppIcon name="calendar-check" /></span><small>Published</small><strong>{conferences.filter((conference) => conference.status === "published").length}</strong></div>
+              <div><span><AppIcon name="calendar-check" /></span><small>Drafts</small><strong>{conferences.filter((conference) => conference.status === "draft").length}</strong></div>
+              <div><span><AppIcon name="building" /></span><small>Venues</small><strong>{venues.length}</strong></div>
+            </div>
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
               <form className="d-flex flex-wrap gap-2" onSubmit={handleSearch}>
                 <input className="form-control" aria-label="Search conferences" placeholder="Search conferences" disabled={Boolean(draftSetupId) || isSaving} value={search} onChange={(event) => setSearch(event.target.value)} />
@@ -620,28 +625,32 @@ export default function ConferencesPage() {
                             <td><span className="event-list-label" aria-hidden="true">Status</span><span className={`role-tag status-${conference.status}`}>{conference.status}</span><small className="d-block text-secondary">Payment {conference.requires_payment ? "required" : "optional"} for new applications</small></td>
                             <td>
                               <span className="event-list-label" aria-hidden="true">Actions</span>
-                              <div className="d-flex flex-wrap gap-2">
-                                {!draftSetupId && conference.status === "published" && <Link className="btn btn-sm btn-outline-secondary" href={`/conferences/${encodeURIComponent(conference.slug)}/register`}>Registration form</Link>}
-                                {!draftSetupId && hasTeamPermission(user, organizationId, "conferences.view") && hasTeamPermission(user, organizationId, "registrations.view") && <Link className="btn btn-sm btn-outline-secondary" href={`/admin/registrations?organizationId=${encodeURIComponent(organizationId)}&conferenceId=${encodeURIComponent(conference.id)}`}>Review registrations</Link>}
-                                {!draftSetupId && conference.status === "published" && hasTeamPermission(user, organizationId, "conferences.view") && hasTeamPermission(user, organizationId, "attendance.scan") && <Link className="btn btn-sm btn-outline-secondary" href={`/admin/attendance?organizationId=${encodeURIComponent(organizationId)}&conferenceId=${encodeURIComponent(conference.id)}`}>Scan entry passes</Link>}
-                                {!draftSetupId && hasTeamPermission(user, organizationId, "conferences.view") && (hasTeamPermission(user, organizationId, "attendance.scan") || hasTeamPermission(user, organizationId, "reports.view")) && <Link className="btn btn-sm btn-outline-secondary" href={`/admin/session-attendance?organizationId=${encodeURIComponent(organizationId)}&conferenceId=${encodeURIComponent(conference.id)}`}>Session attendance</Link>}
-                                {!draftSetupId && conference.status === "published" && hasTeamPermission(user, organizationId, "conferences.view") && hasTeamPermission(user, organizationId, "staff.manage") && <Link className="btn btn-sm btn-outline-secondary" href={`/admin/gates?organizationId=${encodeURIComponent(organizationId)}&conferenceId=${encodeURIComponent(conference.id)}`}>Manage entry gates</Link>}
-                                {canManage && conference.status === "draft" && !draftSetupId && <button className="btn btn-sm btn-primary" disabled={isSaving || isSavingDelegateCategory || showForm} onClick={() => {
+                              <div className="event-action-menu">
+                                {conference.status === "draft" && canManage && !draftSetupId && <button className="btn btn-sm btn-primary" disabled={isSaving || isSavingDelegateCategory || showForm} onClick={() => {
                                   delegateCategoryRequestId.current += 1;
                                   setDelegateCategoriesConference(null);
                                   setIsLoadingDelegateCategories(false);
                                   setShowCategoryForm(false);
                                   setDraftSetupError("");
                                   setDraftSetupId(conference.id);
-                                }}>Set up draft</button>}
-                                {canManage && <button className="btn btn-sm btn-outline-secondary" disabled={isSaving || Boolean(draftSetupId)} onClick={() => handlePaymentPolicy(conference)}>Require payment: {conference.requires_payment ? "ON" : "OFF"}</button>}
-                                {canManage && (
-                                  <button className="btn btn-sm btn-outline-secondary" type="button" disabled={isSaving || Boolean(draftSetupId)} onClick={() => handleToggleDelegateCategories(conference)}>
-                                    {delegateCategoriesConference?.id === conference.id ? "Close registration categories" : "Registration categories"}
-                                  </button>
-                                )}
-                                {canManage && conference.status === "draft" && <button className="btn btn-sm btn-outline-secondary" disabled={isSaving || Boolean(draftSetupId)} onClick={() => handlePublish(conference)}>Publish</button>}
-                                {canManage && <button className="btn btn-sm btn-outline-danger" disabled={isSaving || Boolean(draftSetupId)} onClick={() => handleArchive(conference)}>Archive</button>}
+                                }}>Complete setup</button>}
+                                {conference.status === "published" && <Link className="btn btn-sm btn-primary" href={`/conferences/${encodeURIComponent(conference.slug)}/register`}>Open registration</Link>}
+                                {canManage && conference.status === "draft" && <button className="btn btn-sm btn-outline-secondary" disabled={isSaving || Boolean(draftSetupId)} onClick={() => handleToggleDelegateCategories(conference)}>
+                                  {delegateCategoriesConference?.id === conference.id ? "Close categories" : "Fees & categories"}
+                                </button>}
+                                <details className="event-actions-more">
+                                  <summary>More actions</summary>
+                                  <div className="event-actions-popover">
+                                    {!draftSetupId && hasTeamPermission(user, organizationId, "conferences.view") && hasTeamPermission(user, organizationId, "registrations.view") && <Link href={`/admin/registrations?organizationId=${encodeURIComponent(organizationId)}&conferenceId=${encodeURIComponent(conference.id)}`}>Registrations</Link>}
+                                    {!draftSetupId && conference.status === "published" && hasTeamPermission(user, organizationId, "attendance.scan") && <Link href={`/admin/attendance?organizationId=${encodeURIComponent(organizationId)}&conferenceId=${encodeURIComponent(conference.id)}`}>Gate check-in</Link>}
+                                    {!draftSetupId && (hasTeamPermission(user, organizationId, "attendance.scan") || hasTeamPermission(user, organizationId, "reports.view")) && <Link href={`/admin/session-attendance?organizationId=${encodeURIComponent(organizationId)}&conferenceId=${encodeURIComponent(conference.id)}`}>Session attendance</Link>}
+                                    {!draftSetupId && conference.status === "published" && hasTeamPermission(user, organizationId, "staff.manage") && <Link href={`/admin/gates?organizationId=${encodeURIComponent(organizationId)}&conferenceId=${encodeURIComponent(conference.id)}`}>Entry gates</Link>}
+                                    {canManage && conference.status === "draft" && <button type="button" disabled={isSaving || Boolean(draftSetupId)} onClick={() => handlePublish(conference)}>Publish event</button>}
+                                    {canManage && <button type="button" disabled={isSaving || Boolean(draftSetupId)} onClick={() => handlePaymentPolicy(conference)}>Payments: {conference.requires_payment ? "required" : "optional"}</button>}
+                                    {canManage && <button type="button" disabled={isSaving || Boolean(draftSetupId)} onClick={() => handleToggleDelegateCategories(conference)}>Registration categories</button>}
+                                    {canManage && <button className="danger" type="button" disabled={isSaving || Boolean(draftSetupId)} onClick={() => handleArchive(conference)}>Archive event</button>}
+                                  </div>
+                                </details>
                               </div>
                             </td>
                           </tr>
