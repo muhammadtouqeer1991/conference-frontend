@@ -10,6 +10,7 @@ import { getApiError } from "@/services/auth";
 import { api } from "@/services/api";
 import CorporateBillDetails from "@/components/CorporateBillDetails";
 import BookingFinance from "@/components/BookingFinance";
+import AppIcon from "@/components/AppIcon";
 import { formatMinorMoney as money } from "@/services/money";
 
 export default function FinancePage() {
@@ -32,6 +33,7 @@ function FinanceWorkspace({ scope }) {
   const [status, setStatus] = useState("");
   const [selected, setSelected] = useState(null);
   const [showAll, setShowAll] = useState(false);
+  const [financeTab, setFinanceTab] = useState("registration");
   const [form, setForm] = useState({ method: "bank_transfer", reference: "", notes: "", confirmed: false });
   const formHeading = useRef(null);
   const canView = Boolean(scope.teamId && scope.eventId && scope.can("payments.view"));
@@ -94,8 +96,8 @@ function FinanceWorkspace({ scope }) {
   const visibleInvoices = invoices.filter((invoice) => focusId ? invoice.id === focusId : !status || invoice.status === status);
   return <EventDashboardShell superAdmin disabled={saving} preserveSearch footerText="Payment details are restricted to authorized event team members."><div className="super-admin-layout"><AdminWorkspaceSidebar section="finance" disabled={saving} />
     <section className="super-admin-main event-management-workspace">
-      <div className="super-admin-page-heading"><div><p className="super-admin-breadcrumb">WORKSPACE <span>/</span> Registration payments</p><h1>Invoices &amp; payment verification</h1>
-        <p className="text-secondary">First verify the full payment outside the system, then record its receipt here. No online payment is collected.</p></div>
+      <div className="finance-page-heading"><div><p className="super-admin-breadcrumb">WORKSPACE <span>/</span> FINANCE</p><h1>Payments & invoices</h1>
+        <p>Verify external payments, refunds and event booking invoices.</p></div>
         {scope.teamId && scope.eventId && scope.can("registrations.view") && scope.can("conferences.view") && <Link className="btn btn-outline-secondary" aria-disabled={saving || Boolean(selected)} onClick={(event) => { if (saving || selected) event.preventDefault(); }} href={`/admin/registrations?organizationId=${encodeURIComponent(scope.teamId)}&conferenceId=${encodeURIComponent(scope.eventId)}`}>Back to registrations</Link>}
       </div>
       <AdminEventScope scope={scope} disabled={saving || Boolean(selected)} />
@@ -103,6 +105,17 @@ function FinanceWorkspace({ scope }) {
       {notice && <div className="alert alert-success" role="status">{notice}</div>}
       {scope.teamId && !scope.loading && !scope.can("payments.view") && <div className="alert alert-warning" role="alert">You need View payments permission for this team.</div>}
       {canView && (loading ? <p role="status">Loading invoices...</p> : loadFailed ? <button className="btn btn-outline-secondary" onClick={() => { setError(""); setLoading(true); setRevision((value) => value + 1); }}>Retry invoices</button> : <>
+      <div className="finance-summary-grid" aria-label="Finance summary">
+        {Object.entries(totals).map(([currency, total]) => (
+          <article key={currency}><small>{currency} outstanding</small><strong>{money(total.open, currency)}</strong><p>Paid {money(total.paid, currency)} · Refunded {money(total.refunded, currency)}</p></article>
+        ))}
+        {Object.keys(totals).length === 0 && <article><small>Total outstanding</small><strong>—</strong><p>No invoices have been issued</p></article>}
+      </div>
+      <nav className="finance-tabs" aria-label="Finance sections">
+        <button type="button" className={financeTab === "registration" ? "active" : ""} onClick={() => setFinanceTab("registration")}><AppIcon name="user-doctor" /><span><strong>Attendee invoices</strong><small>Registration payments</small></span></button>
+        <button type="button" className={financeTab === "company" ? "active" : ""} onClick={() => setFinanceTab("company")}><AppIcon name="building" /><span><strong>Company bills</strong><small>Group invoice billing</small></span></button>
+        <button type="button" className={financeTab === "bookings" ? "active" : ""} onClick={() => setFinanceTab("bookings")}><AppIcon name="calendar-check" /><span><strong>Booking finance</strong><small>Sponsor, stalls and costs</small></span></button>
+      </nav>
       {focusId && <div className="account-panel d-block mb-4">
         <h2>Selected registration invoice</h2>
         {focusedInvoice ? <p className="mb-2">{focusedInvoice.invoice_number} &middot; {focusedInvoice.attendee?.name} &middot; {money(focusedInvoice.total_minor, focusedInvoice.currency)} &middot; {focusedInvoice.status}</p> : <p role="alert">The requested invoice is unavailable for this event. No other invoice has been selected.</p>}
@@ -133,7 +146,7 @@ function FinanceWorkspace({ scope }) {
           </tr>))}</tbody>
         </table></div>}
       </section>
-      <details className="account-panel d-block mb-4"><summary><strong>Company billing options</strong></summary>
+      {financeTab === "company" && <details className="account-panel d-block mb-4" open><summary><strong>Company billing</strong></summary>
       {scope.can("payments.manage") && !loading && <form className="account-panel d-block mb-4" onSubmit={createCompanyBill}>
         <h2>Create company bill</h2>
         <p>Select approved, unpaid corporate delegates. This links existing invoices, not a second charge. Later approvals can be included in another bill. One currency per bill; no partial payments or refunds.</p>
@@ -155,7 +168,7 @@ function FinanceWorkspace({ scope }) {
         </article>)}
         {!loading && !bills.length && <p>No company bills issued yet.</p>}
       </section>
-      </details>
+      </details>}
       {selected && <form className="account-panel d-block mb-4" onSubmit={submit}><h2 ref={formHeading} tabIndex={-1}>{selected.kind === "payment" ? "Verify received payment" : "Record completed refund"}</h2>
         <p>{selected.invoice.invoice_number} - {selected.invoice.attendee?.name || selected.invoice.company_name} - <strong>{money(selected.invoice.total_minor, selected.invoice.currency)}</strong></p>
         <label className="d-block mb-3">Payment method<select className="form-select" value={form.method} onChange={(event) => setForm({ ...form, method: event.target.value })}><option value="bank_transfer">Bank transfer</option><option value="cash">Cash</option><option value="external_card">Card paid outside this system</option></select></label>
@@ -164,6 +177,7 @@ function FinanceWorkspace({ scope }) {
         <label className="d-flex gap-2 mb-3"><input type="checkbox" required checked={form.confirmed} onChange={(event) => setForm({ ...form, confirmed: event.target.checked })} />I have independently verified that this full payment / refund has been completed.</label>
         <button className="btn btn-primary me-2" disabled={saving}>Record {selected.kind}</button><button className="btn btn-outline-secondary" type="button" disabled={saving} onClick={() => setSelected(null)}>Cancel</button>
       </form>}
+      {financeTab === "registration" && <>
       {!focusId && <label className="d-block mb-3">Invoice status<select className="form-select" disabled={saving || Boolean(selected)} value={status} onChange={(event) => setStatus(event.target.value)}><option value="">All invoices</option>{["open", "paid", "refunded", "void"].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>}
       {!focusId && !visibleInvoices.length && <p>No invoices match this status.</p>}
       {visibleInvoices.length > 0 && <div className="table-responsive"><table className="table"><thead><tr><th>Invoice / attendee</th><th>Amount</th><th>Status</th><th>Transaction history</th><th>Actions</th></tr></thead><tbody>
@@ -176,7 +190,8 @@ function FinanceWorkspace({ scope }) {
           </td>
         </tr>)}
       </tbody></table></div>}
-      <details className="account-panel d-block mt-4"><summary><strong>Other booking finance</strong></summary><BookingFinance key={eventPath(scope.teamId, scope.eventId)} base={eventPath(scope.teamId, scope.eventId)} canManage={scope.can("payments.manage")} canRefund={scope.can("payments.refund")} canManageCosts={scope.can("booking-costs.manage")} /></details>
+      </>}
+      {financeTab === "bookings" && <section className="account-panel d-block mt-4"><BookingFinance key={eventPath(scope.teamId, scope.eventId)} base={eventPath(scope.teamId, scope.eventId)} canManage={scope.can("payments.manage")} canRefund={scope.can("payments.refund")} canManageCosts={scope.can("booking-costs.manage")} /></section>}
       </>)}
     </section></div></EventDashboardShell>;
 }
