@@ -51,7 +51,7 @@ export default function AdminWorkspaceSidebar({ section, onSectionChange, requir
   const superAdmin = user?.roles?.includes("super-admin");
   const companyAdmin = Boolean(user?.organizations?.some((organization) => organization.role === "conference-organizer"));
   const teamPermissions = user?.organizations?.flatMap((organization) => organization.permissions || []) || [];
-  const has = (permissions) => companyAdmin
+  const has = (permissions) => superAdmin || companyAdmin
     || permissions.some((permission) => user?.permissions?.includes(permission) || teamPermissions.includes(permission));
   return <aside className="super-admin-sidebar" aria-label="Event management navigation">
     <div className="super-admin-sidebar-title"><span className="super-admin-shield"><AppIcon name="shield-halved" /></span><div><strong>{companyAdmin ? "Company workspace" : "Admin workspace"}</strong></div></div>
@@ -65,10 +65,10 @@ export default function AdminWorkspaceSidebar({ section, onSectionChange, requir
       {superAdmin && <Link href="/admin/access" aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="shield-halved" /><span>Users & roles</span></Link>}
       {superAdmin && <Link href="/admin/settings" aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="lock" /><span>Platform settings</span></Link>}
       {superAdmin && <Link href="/activity-log" aria-current={section === "activity-log" ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="circle-info" /><span>Activity log</span></Link>}
-      {!superAdmin && companyGroups.map((group) => {
-        const links = group.links.filter((item) => has(item.permissions));
+      {companyGroups.map((group) => {
+        const links = group.links.filter((item) => has(item.permissions) && (!superAdmin || !["/client-requirement", "/event-requests"].includes(item.href)));
         return <section className="admin-nav-group" key={group.title}>
-          <h2>{group.title}</h2>
+          <h2>{superAdmin && group.title === "Event setup" ? "All company event tools" : group.title}</h2>
           {links.length ? links.map((item) => <Link key={item.href} href={item.href} aria-current={item.href === pathname ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name={item.icon} /><span>{item.title}</span></Link>) : <p className="admin-nav-group-empty">No granted tools</p>}
         </section>;
       })}

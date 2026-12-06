@@ -20,7 +20,7 @@ function MiniChart({ values, title }) {
 }
 
 const sections = [
-  { id: "overview", title: "Dashboard", icon: "chart-line", description: "A clear view of your clients and incoming event requirements." },
+  { id: "overview", title: "Dashboard", icon: "chart-line", description: "Monitor every company, event team and live operational workflow." },
   { id: "requirements", title: "Client requirements", icon: "calendar-check", description: "Read client briefs, budget ranges and requested arrangements." },
   { id: "types", title: "Event types", icon: "calendar-days", description: "Manage the event types clients can choose when creating a requirement." },
 ];
@@ -66,19 +66,32 @@ export default function SuperAdminDashboard() {
         {error && <div className="alert alert-danger" role="alert">{error}<button className="btn btn-outline-secondary ms-2" onClick={reload}>Try again</button></div>}
         {loading ? <div className="super-admin-loading" role="status">Loading clients and requirements...</div> : !error && <>
           {section === "overview" && <>
-            <section className="account-panel d-block super-quick-start"><div><span className="eyebrow">PLATFORM OVERVIEW</span><h2>Run all companies from one place</h2><p>Create a company and its admin login, then monitor its events and registrations without opening each workspace.</p></div><Link className="btn btn-primary" href="/admin/organizations">Create company & admin <AppIcon name="arrow-right" /></Link></section>
+            <section className="account-panel d-block super-quick-start"><div><span className="eyebrow">PLATFORM OVERVIEW</span><h2>All companies. One clear workspace.</h2><p>Use the tools below to open any event area, or choose a company for direct access to its registrations, payments and reports.</p></div><Link className="btn btn-primary" href="/admin/organizations">Manage companies <AppIcon name="arrow-right" /></Link></section>
             <section className="super-platform-stats" aria-label="Platform totals">
               {[
                 ["Companies", summary.total_companies, "building"],
                 ["Events", summary.total_events, "calendar-days"],
-                ["Users", summary.total_users, "user-doctor"],
                 ["Registrations", summary.total_registrations, "qrcode"],
-                ["Clients", summary.total_clients, "user-doctor"],
-                ["Requirements", summary.total_requirements, "calendar-check"],
+                ["Checked in", summary.total_checked_in || 0, "calendar-check"],
+                ["Active passes", summary.total_active_passes || 0, "qrcode"],
+                ["Open invoices", summary.open_invoices || 0, "chart-line"],
               ].map(([label, value, icon]) => <article className="super-admin-stat" key={label}><div className="super-admin-stat-top"><h2>{label}</h2><span className="super-admin-stat-icon"><AppIcon name={icon} /></span></div><strong>{value}</strong><p>Platform-wide total</p></article>)}
             </section>
+              <div className="super-admin-section-title"><div><span>Quick access</span><h2>Choose what you want to manage</h2></div><p>Every option works across all companies.</p></div>
+              <section className="super-admin-tool-grid" aria-label="All company management tools">
+                {[
+                  ["/admin/conferences", "Events", "Open all companies and events", "calendar-days"],
+                  ["/admin/registrations", "Attendees", "Applications, passes and entry", "user-doctor"],
+                  ["/admin/finance", "Payments", "Invoices and refunds", "chart-line"],
+                  ["/admin/program", "Program", "Speakers and sessions", "heart-pulse"],
+                  ["/admin/sponsors", "Partners", "Sponsors and exhibitors", "building"],
+                  ["/admin/reports", "Reports", "Company and event performance", "chart-line"],
+                  ["/admin/access", "Access", "Users, roles and permissions", "shield-halved"],
+                  ["/admin/settings", "Settings", "Platform configuration", "lock"],
+                ].map(([href, title, detail, icon]) => <Link href={href} key={href}><span><AppIcon name={icon} /></span><strong>{title}</strong><p>{detail}</p><AppIcon name="arrow-right" /></Link>)}
+              </section>
             <section className="row g-4 mb-4"><div className="col-lg-6"><MiniChart title="Registration status" values={Object.entries(summary.registration_statuses || {}).map(([label, value]) => ({ label: label.replaceAll("_", " "), value }))} /></div><div className="col-lg-6"><MiniChart title="Event status" values={Object.entries(summary.event_statuses || {}).map(([label, value]) => ({ label: label.replaceAll("_", " "), value }))} /></div></section>
-            <section className="account-panel d-block mb-4"><div className="super-company-heading"><div><span className="eyebrow">COMPANIES</span><h2>Company activity</h2></div><Link href="/admin/organizations">Manage companies <AppIcon name="arrow-right" /></Link></div>{summary.companies.length === 0 ? <p>No companies created yet.</p> : <div className="super-company-list">{summary.companies.map((company) => <Link href={`/admin/conferences?organizationId=${encodeURIComponent(company.id)}`} key={company.id}><strong>{company.name}</strong><span>{company.events} events · {company.requirements || 0} requirements · {company.registrations} registrations · {company.admins} members</span><AppIcon name="arrow-right" /></Link>)}</div>}</section>
+            <section className="account-panel d-block mb-4"><div className="super-company-heading"><div><span className="eyebrow">ALL COMPANIES</span><h2>Company activity and operational access</h2></div><Link href="/admin/organizations">Manage companies <AppIcon name="arrow-right" /></Link></div>{summary.companies.length === 0 ? <p>No companies created yet.</p> : <div className="super-company-list super-company-list-expanded">{summary.companies.map((company) => <article key={company.id}>            <div><strong>{company.name}</strong><span>{company.events} events · {company.registrations} registrations · {company.checked_in || 0} checked in · {company.active_passes || 0} active passes</span><small>{company.admins || 0} members · {company.requirements || 0} requirements · {company.open_invoices || 0} open invoices · {company.approved_sponsors || 0} sponsors · {company.approved_exhibitors || 0} exhibitors · {company.certificates || 0} certificates</small></div><div className="super-company-actions"><Link href={`/admin/conferences?organizationId=${encodeURIComponent(company.id)}`}>Events</Link><Link href={`/admin/registrations?organizationId=${encodeURIComponent(company.id)}`}>Registrations</Link><Link href={`/admin/finance?organizationId=${encodeURIComponent(company.id)}`}>Finance</Link><Link href={`/admin/reports?organizationId=${encodeURIComponent(company.id)}`}>Reports</Link></div></article>)}</div>}</section>
           </>}
           <section className="super-admin-requests-panel" aria-labelledby="incoming-requirements">
             <div className="super-admin-panel-heading">
