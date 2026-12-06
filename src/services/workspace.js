@@ -16,8 +16,8 @@ const managementLinks = [
   { href: "/admin/conferences", title: "Manage events", text: "Set event dates, venues, and registration fees", icon: "calendar-days", permissions: ["conferences.manage"] },
   { href: "/admin/registrations", title: "Approve registrations", text: "Check applications, decisions, and invoices", icon: "user-doctor", permissions: ["registrations.view"] },
   { href: "/admin/reports", title: "Event reports", text: "See registration, entry, and booking totals", icon: "chart-line", permissions: ["reports.view", "payments.view"] },
-  { href: "/admin/research", title: "Review research", text: "Assign reviewers and accept or reject research", icon: "heart-pulse", permissions: ["research.review"] },
-  { href: "/admin/publications", title: "Books & proceedings", text: "Preview and release consented abstract and program books", icon: "heart-pulse", permissions: ["conferences.manage", "research.review"] },
+  { href: "/admin/research", title: "Research submissions", text: "Review event abstracts and assign reviewers", icon: "heart-pulse", permissions: ["research.review"] },
+  { href: "/admin/publications", title: "Conference books", text: "Create books from accepted research and sessions", icon: "heart-pulse", permissions: ["conferences.manage", "research.review"] },
   { href: "/admin/program", title: "Event schedule", text: "Add speakers, talks, and session times", icon: "calendar-days", permissions: ["conferences.manage"] },
   { href: "/admin/certificates", title: "Issue certificates", text: "Issue certificates after attendance and event completion", icon: "shield-halved", permissions: ["certificates.manage"] },
   { href: "/admin/role-certificates", title: "Role certificates", text: "Issue speaker, faculty and verified sponsor certificates", icon: "shield-halved", permissions: ["certificates.manage"] },
@@ -31,8 +31,8 @@ const managementLinks = [
   { href: "/admin/staff-attendance", title: "Staff attendance", text: "Record assigned staff arrivals and departures", icon: "user-doctor", permissions: ["staff.manage"] },
   { href: "/admin/gates", title: "Manage entry gates", text: "Create entrances and open or close QR entry gates", icon: "qrcode", permissions: ["staff.manage"] },
   { href: "/admin/registration-groups", title: "Group registrations", text: "Review institution groups and their attendee applications", icon: "user-doctor", permissions: ["registrations.view"] },
-  { href: "/admin/tracks", title: "Tracks & topics", text: "Organize sessions by medical field and subject", icon: "calendar-days", permissions: ["conferences.manage"] },
-  { href: "/admin/speaker-applications", title: "Speaker applications & presentations", text: "Review speaker proposals and private session PDFs", icon: "heart-pulse", permissions: ["conferences.manage"] },
+  { href: "/admin/tracks", title: "Session categories", text: "Group sessions by medical field and subject", icon: "calendar-days", permissions: ["conferences.manage"] },
+  { href: "/admin/speaker-applications", title: "Speaker requests", text: "Approve speakers and review presentation files", icon: "heart-pulse", permissions: ["conferences.manage"] },
   { href: "/admin/certificate-templates", title: "Certificate templates & credits", text: "Design certificates and configure accredited CME / CPD awards", icon: "shield-halved", permissions: ["certificates.manage"] },
 ];
 

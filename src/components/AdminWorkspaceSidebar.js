@@ -26,11 +26,11 @@ const companyGroups = [
     { href: "/admin/passes", title: "Passes & badges", icon: "qrcode", permissions: ["registrations.view"] },
     { href: "/admin/registration-groups", title: "Group registrations", icon: "user-doctor", permissions: ["registrations.view"] },
   ]},
-  { title: "Scientific program", links: [
-    { href: "/admin/research", title: "Abstracts & peer review", icon: "heart-pulse", permissions: ["research.review"] },
-    { href: "/admin/publications", title: "Books & proceedings", icon: "shield-halved", permissions: ["conferences.manage", "research.review"] },
-    { href: "/admin/speaker-applications", title: "Speaker applications", icon: "heart-pulse", permissions: ["conferences.manage"] },
-    { href: "/admin/tracks", title: "Tracks & topics", icon: "calendar-days", permissions: ["conferences.manage"] },
+  { title: "Research & program", links: [
+    { href: "/admin/research", title: "Research submissions", icon: "heart-pulse", permissions: ["research.review"] },
+    { href: "/admin/publications", title: "Conference books", icon: "shield-halved", permissions: ["conferences.manage", "research.review"] },
+    { href: "/admin/speaker-applications", title: "Speaker requests", icon: "heart-pulse", permissions: ["conferences.manage"] },
+    { href: "/admin/tracks", title: "Session categories", icon: "calendar-days", permissions: ["conferences.manage"] },
   ]},
   { title: "Operations", links: [
     { href: "/admin/sponsors", title: "Sponsors", icon: "building", permissions: ["sponsors.manage"] },
