@@ -150,9 +150,10 @@ export default function OrganizationsPage() {
             <label className="form-label" htmlFor="organizationName">Company / event team name</label>
             <input id="organizationName" className="form-control mb-3" required maxLength={180} value={name} onChange={(event) => setName(event.target.value)} />
             <fieldset className="company-domain-fields mb-3">
-              <legend>Company website</legend>
+              <legend>Domain configuration</legend>
+              <small className="text-secondary d-block mb-2">Assign a system subdomain or a company-owned hostname to this company. Assigned domains route events and users to that company.</small>
               <label className="d-flex gap-2 mb-2"><input type="radio" name="domainMode" checked={domainMode === "system"} onChange={() => setDomainMode("system")} />Use a system subdomain</label>
-              {domainMode === "system" && <label className="d-block mb-2">Subdomain<input className="form-control mt-1" maxLength={160} value={subdomain} onChange={(event) => setSubdomain(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))} placeholder="company-name" /><small className="text-secondary">Example: company-name.{process.env.NEXT_PUBLIC_PARENT_DOMAIN || "yourdomain.com"}</small></label>}
+              {domainMode === "system" && <label className="d-block mb-2">Subdomain<input className="form-control mt-1" maxLength={160} value={subdomain} onChange={(event) => setSubdomain(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))} placeholder="company-name" /><small className="text-secondary">Example: company-name.{process.env.NEXT_PUBLIC_PARENT_DOMAIN || "app.pakrealestatecrm.com"}</small></label>}
               <label className="d-flex gap-2 mb-2"><input type="radio" name="domainMode" checked={domainMode === "custom"} onChange={() => setDomainMode("custom")} />Use the company&apos;s own subdomain</label>
               {domainMode === "custom" && <label className="d-block mb-2">Company subdomain or hostname<input className="form-control mt-1" maxLength={253} value={customDomain} onChange={(event) => setCustomDomain(event.target.value.toLowerCase())} placeholder="events.company.com" /><small className="text-secondary">Add a CNAME for this hostname to the platform domain, then ask Super Admin to verify it.</small></label>}
             </fieldset>
@@ -169,7 +170,7 @@ export default function OrganizationsPage() {
           {organizations.map((organization) => (
             <article className="account-panel company-management-row" key={organization.id}>
               <span className="admin-shortcut-icon"><AppIcon name="building" /></span>
-              <div className="company-management-details"><strong>{organization.name}</strong><small>{organization.slug} · {organization.timezone} · {organization.currency}</small>{organization.domain_mode === "custom" ? <small>Custom domain: {organization.custom_domain || "Not set"} · {organization.domain_status || "pending"}</small> : <small>Subdomain: {organization.subdomain || organization.slug}.{process.env.NEXT_PUBLIC_PARENT_DOMAIN || "yourdomain.com"}</small>}<span className={`role-tag ${organization.status === "active" ? "status-published" : "status-cancelled"}`}>{organization.status}</span></div>
+              <div className="company-management-details"><strong>{organization.name}</strong><small>{organization.slug} · {organization.timezone} · {organization.currency}</small>{organization.domain_mode === "custom" ? <small>Custom domain: {organization.custom_domain || "Not set"} · {organization.domain_status || "pending"}</small> : <small>Subdomain: {organization.subdomain || organization.slug}.{process.env.NEXT_PUBLIC_PARENT_DOMAIN || "app.pakrealestatecrm.com"}</small>}<span className={`role-tag ${organization.status === "active" ? "status-published" : "status-cancelled"}`}>{organization.status}</span></div>
               <div className="company-management-actions">
                 <Link className="btn btn-sm btn-outline-secondary" href={`/admin/conferences?organizationId=${encodeURIComponent(organization.id)}`}>Open company</Link>
                 <button className="btn btn-sm btn-outline-secondary" type="button" disabled={isSaving} onClick={() => edit(organization)}>Edit</button>
