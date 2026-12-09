@@ -86,7 +86,7 @@ export default function OrganizationsPage() {
 
   function edit(organization) {
     setEditing(organization.id);
-    setEditForm({ name: organization.name, slug: organization.slug, status: organization.status, timezone: organization.timezone, currency: organization.currency, domain_mode: organization.domain_mode || "system", subdomain: organization.subdomain || "", custom_domain: organization.custom_domain || "", domain_status: organization.domain_status || "pending", owner_name: "", owner_email: "", owner_password: "" });
+    setEditForm({ name: organization.name, slug: organization.slug, status: organization.status, timezone: organization.timezone, currency: organization.currency, domain_mode: organization.domain_mode || "system", subdomain: organization.subdomain || "", custom_domain: organization.custom_domain || "", domain_status: organization.domain_status || "pending", owner_name: organization.owner_name || "", owner_email: organization.owner_email || "", owner_password: "" });
     setError("");
   }
 
