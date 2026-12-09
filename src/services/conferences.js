@@ -4,6 +4,11 @@ function organizationPath(organizationId) {
   return `/organizations/${encodeURIComponent(organizationId)}`;
 }
 
+export async function getTenantContext() {
+  const response = await api.get("/tenant-context");
+  return response.data.data;
+}
+
 export async function getOrganizations() {
   const organizations = [];
   let page = 1;

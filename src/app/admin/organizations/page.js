@@ -13,12 +13,15 @@ export default function OrganizationsPage() {
   const [name, setName] = useState("");
   const [owner, setOwner] = useState({ name: "", email: "", password: "" });
   const [createOwner, setCreateOwner] = useState(true);
+  const [domainMode, setDomainMode] = useState("system");
+  const [subdomain, setSubdomain] = useState("");
+  const [customDomain, setCustomDomain] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [editForm, setEditForm] = useState({ name: "", slug: "", status: "active", timezone: "UTC", currency: "USD" });
+  const [editForm, setEditForm] = useState({ name: "", slug: "", status: "active", timezone: "UTC", currency: "USD", domain_mode: "system", subdomain: "", custom_domain: "", domain_status: "pending" });
 
   useEffect(() => {
     let active = true;
@@ -59,6 +62,9 @@ export default function OrganizationsPage() {
     try {
       const organization = await createOrganization({
         name,
+        subdomain: subdomain.trim().toLowerCase() || undefined,
+        custom_domain: customDomain.trim().toLowerCase() || undefined,
+        domain_mode: domainMode,
         ...(createOwner ? {
           owner_name: owner.name,
           owner_email: owner.email,
@@ -68,6 +74,9 @@ export default function OrganizationsPage() {
       setOrganizations((current) => [...current, organization]);
       setName("");
       setOwner({ name: "", email: "", password: "" });
+      setSubdomain("");
+      setCustomDomain("");
+      setDomainMode("system");
     } catch (requestError) {
       setError(getApiError(requestError));
     } finally {
@@ -77,7 +86,7 @@ export default function OrganizationsPage() {
 
   function edit(organization) {
     setEditing(organization.id);
-    setEditForm({ name: organization.name, slug: organization.slug, status: organization.status, timezone: organization.timezone, currency: organization.currency });
+    setEditForm({ name: organization.name, slug: organization.slug, status: organization.status, timezone: organization.timezone, currency: organization.currency, domain_mode: organization.domain_mode || "system", subdomain: organization.subdomain || "", custom_domain: organization.custom_domain || "", domain_status: organization.domain_status || "pending" });
     setError("");
   }
 
@@ -140,6 +149,13 @@ export default function OrganizationsPage() {
           <fieldset disabled={isSaving}><legend className="h4">Create company account</legend>
             <label className="form-label" htmlFor="organizationName">Company / event team name</label>
             <input id="organizationName" className="form-control mb-3" required maxLength={180} value={name} onChange={(event) => setName(event.target.value)} />
+            <fieldset className="company-domain-fields mb-3">
+              <legend>Company website</legend>
+              <label className="d-flex gap-2 mb-2"><input type="radio" name="domainMode" checked={domainMode === "system"} onChange={() => setDomainMode("system")} />Use a system subdomain</label>
+              {domainMode === "system" && <label className="d-block mb-2">Subdomain<input className="form-control mt-1" maxLength={160} value={subdomain} onChange={(event) => setSubdomain(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))} placeholder="company-name" /><small className="text-secondary">Example: company-name.{process.env.NEXT_PUBLIC_PARENT_DOMAIN || "yourdomain.com"}</small></label>}
+              <label className="d-flex gap-2 mb-2"><input type="radio" name="domainMode" checked={domainMode === "custom"} onChange={() => setDomainMode("custom")} />Use the company&apos;s own subdomain</label>
+              {domainMode === "custom" && <label className="d-block mb-2">Company subdomain or hostname<input className="form-control mt-1" maxLength={253} value={customDomain} onChange={(event) => setCustomDomain(event.target.value.toLowerCase())} placeholder="events.company.com" /><small className="text-secondary">Add a CNAME for this hostname to the platform domain, then ask Super Admin to verify it.</small></label>}
+            </fieldset>
             <label className="d-flex gap-2 mb-3"><input type="checkbox" checked={createOwner} onChange={(event) => setCreateOwner(event.target.checked)} />Create a company admin login now</label>
             {createOwner && <div className="row g-3 mb-3">
               <div className="col-md-6"><label className="form-label" htmlFor="owner-name">Admin name</label><input id="owner-name" className="form-control" required maxLength={150} value={owner.name} onChange={(event) => setOwner({ ...owner, name: event.target.value })} /></div>
@@ -153,7 +169,7 @@ export default function OrganizationsPage() {
           {organizations.map((organization) => (
             <article className="account-panel company-management-row" key={organization.id}>
               <span className="admin-shortcut-icon"><AppIcon name="building" /></span>
-              <div className="company-management-details"><strong>{organization.name}</strong><small>{organization.slug} · {organization.timezone} · {organization.currency}</small><span className={`role-tag ${organization.status === "active" ? "status-published" : "status-cancelled"}`}>{organization.status}</span></div>
+              <div className="company-management-details"><strong>{organization.name}</strong><small>{organization.slug} · {organization.timezone} · {organization.currency}</small>{organization.domain_mode === "custom" ? <small>Custom domain: {organization.custom_domain || "Not set"} · {organization.domain_status || "pending"}</small> : <small>Subdomain: {organization.subdomain || organization.slug}.{process.env.NEXT_PUBLIC_PARENT_DOMAIN || "yourdomain.com"}</small>}<span className={`role-tag ${organization.status === "active" ? "status-published" : "status-cancelled"}`}>{organization.status}</span></div>
               <div className="company-management-actions">
                 <Link className="btn btn-sm btn-outline-secondary" href={`/admin/conferences?organizationId=${encodeURIComponent(organization.id)}`}>Open company</Link>
                 <button className="btn btn-sm btn-outline-secondary" type="button" disabled={isSaving} onClick={() => edit(organization)}>Edit</button>
@@ -171,6 +187,8 @@ export default function OrganizationsPage() {
             <div className="col-md-4"><label className="form-label" htmlFor="edit-company-status">Status</label><select id="edit-company-status" className="form-select" value={editForm.status} onChange={(event) => setEditForm({ ...editForm, status: event.target.value })}><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
             <div className="col-md-4"><label className="form-label" htmlFor="edit-company-timezone">Timezone</label><input id="edit-company-timezone" className="form-control" required value={editForm.timezone} onChange={(event) => setEditForm({ ...editForm, timezone: event.target.value })} /></div>
             <div className="col-md-4"><label className="form-label" htmlFor="edit-company-currency">Currency</label><input id="edit-company-currency" className="form-control" required minLength={3} maxLength={3} value={editForm.currency} onChange={(event) => setEditForm({ ...editForm, currency: event.target.value.toUpperCase() })} /></div>
+            <div className="col-md-6"><label className="form-label" htmlFor="edit-domain-mode">Website mode</label><select id="edit-domain-mode" className="form-select" value={editForm.domain_mode} onChange={(event) => setEditForm({ ...editForm, domain_mode: event.target.value, subdomain: event.target.value === "system" ? editForm.subdomain : editForm.subdomain, custom_domain: event.target.value === "custom" ? editForm.custom_domain : "" })}><option value="system">System subdomain</option><option value="custom">Company&apos;s own subdomain</option></select></div>
+            {editForm.domain_mode === "system" ? <div className="col-md-6"><label className="form-label" htmlFor="edit-subdomain">Subdomain</label><input id="edit-subdomain" className="form-control" maxLength={160} value={editForm.subdomain} onChange={(event) => setEditForm({ ...editForm, subdomain: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })} /></div> : <div className="col-md-6"><label className="form-label" htmlFor="edit-custom-domain">Custom hostname</label><input id="edit-custom-domain" className="form-control" maxLength={253} value={editForm.custom_domain} onChange={(event) => setEditForm({ ...editForm, custom_domain: event.target.value.toLowerCase() })} /><label className="form-label mt-2" htmlFor="edit-domain-status">DNS status</label><select id="edit-domain-status" className="form-select" value={editForm.domain_status} onChange={(event) => setEditForm({ ...editForm, domain_status: event.target.value })}><option value="pending">Pending</option><option value="verified">Verified</option><option value="rejected">Rejected</option><option value="inactive">Inactive</option></select><small className="text-secondary">The DNS CNAME must point to the platform domain.</small></div>}
           </div><div className="d-flex gap-2 mt-3"><button className="btn btn-primary">Save company</button><button className="btn btn-outline-secondary" type="button" onClick={() => setEditing(null)}>Cancel</button></div></fieldset>
         </form>}
       </section>

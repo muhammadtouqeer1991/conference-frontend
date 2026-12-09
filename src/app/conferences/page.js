@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import AppIcon from "@/components/AppIcon";
 import EventSiteHeader from "@/components/EventSiteHeader";
 import { getApiError } from "@/services/auth";
-import { getPublicConferences } from "@/services/conferences";
+import { getPublicConferences, getTenantContext } from "@/services/conferences";
 import "@/app/home.css";
 import "./public-events.css";
 
@@ -25,6 +25,7 @@ export default function PublicConferencesPage() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [tenant, setTenant] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -47,6 +48,12 @@ export default function PublicConferencesPage() {
       active = false;
     };
   }, [submittedSearch]);
+
+  useEffect(() => {
+    let active = true;
+    getTenantContext().then((result) => { if (active) setTenant(result); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   function handleSearch(event) {
     event.preventDefault();
@@ -74,7 +81,7 @@ export default function PublicConferencesPage() {
       <EventSiteHeader />
       <main className="workspace-content public-events-content container" id="public-events-content">
         <header className="public-conferences-heading">
-          <div><span className="eyebrow">Upcoming medical events</span><h1>Discover conferences</h1></div>
+          <div><span className="eyebrow">{tenant ? tenant.name : "Upcoming medical events"}</span><h1>{tenant ? `${tenant.name} events` : "Discover conferences"}</h1></div>
           <form className="public-events-search" onSubmit={handleSearch}>
             <label className="visually-hidden" htmlFor="conference-search">Search conferences</label>
             <AppIcon name="calendar-days" />

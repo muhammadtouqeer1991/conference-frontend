@@ -10,6 +10,9 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+  if (typeof window !== "undefined") {
+    config.headers["X-Tenant-Host"] = window.location.host;
+  }
   const token = typeof window !== "undefined"
     ? window.localStorage.getItem("event_access_token")
     : null;
