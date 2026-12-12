@@ -19,3 +19,7 @@ export async function eventRequestAction(id, action, payload, management = true)
 export async function deleteEventQuote(requestId, quoteId) {
   return (await api.delete(`/admin/event-requests/${encodeURIComponent(requestId)}/quotes/${encodeURIComponent(quoteId)}`)).data.data;
 }
+
+export async function deleteEventRequest(requestId) {
+  return (await api.delete(`/admin/event-requests/${encodeURIComponent(requestId)}`)).data;
+}

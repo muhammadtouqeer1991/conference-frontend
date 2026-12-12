@@ -7,7 +7,7 @@ import EventDashboardShell from "@/components/EventDashboardShell";
 import ClientRequestDetails, { QuotationSummary } from "@/components/ClientRequestDetails";
 import { api } from "@/services/api";
 import { getApiError, getCurrentUser } from "@/services/auth";
-import { deleteEventQuote, eventRequestAction } from "@/services/client-planning";
+import { deleteEventQuote, deleteEventRequest, eventRequestAction } from "@/services/client-planning";
 import AdminWorkspaceSidebar from "@/components/AdminWorkspaceSidebar";
 import AppIcon from "@/components/AppIcon";
 import { RequestActions } from "@/components/ManageClientRequests";
@@ -76,6 +76,23 @@ export default function ClientRequestsPage() {
     });
     return () => { active = false; };
   }, [page, revision, router]);
+  async function deleteRequest(request) {
+    if (!window.confirm(`Delete request ${request.reference}? This cannot be undone unless it has not been accepted or converted.`)) return;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      await deleteEventRequest(request.id);
+      setRequests((current) => current.filter((item) => item.id !== request.id));
+      setSelectedId("");
+      setNotice("Event request deleted.");
+    } catch (failure) {
+      setError(getApiError(failure));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function deleteQuote(request, quote) {
     if (!window.confirm(`Delete quotation version ${quote.version}? Accepted or declined quotations are protected.`)) return;
     setSaving(true);
@@ -151,6 +168,7 @@ export default function ClientRequestsPage() {
           {selected.conference && <div className="alert alert-info request-event-link"><AppIcon name="calendar-check" /><span><strong>{selected.conference.name}</strong> is now in {selected.conference.status} setup.</span><Link href={`/admin/conferences?organizationId=${encodeURIComponent(selected.conference.organization_id)}&conferenceId=${encodeURIComponent(selected.conference.id)}`}>Open event</Link></div>}
           <details className="request-brief-details"><summary>View requirement brief</summary><div><ClientRequestDetails request={selected} /></div></details>
           {selected.quotes.map((quote) => <QuotationSummary key={quote.id} quote={quote} />)}
+          {companyAdmin && ["submitted", "reviewing", "changes_requested", "quoted", "declined"].includes(selected.status) && <section className="planning-quote-editor"><h3>Delete event request</h3><p className="text-secondary">Accepted or planned requests cannot be deleted.</p><button type="button" className="btn btn-outline-danger" disabled={saving} onClick={() => deleteRequest(selected)}>Delete request</button></section>}
           {companyAdmin && <RequestActions request={selected} saving={saving} onAction={companyAction} onDeleteQuote={(quoteId) => deleteQuote(selected, selected.quotes.find((quote) => quote.id === quoteId))} includeFinance={false} />}
           {selected.status === "quoted" && selected.quotes[0]?.status === "sent" && (new Date(selected.quotes[0].expires_at) > new Date()
             ? <ClientResponseForm key={selected.quotes[0].id} request={selected} saving={saving} onRespond={respond} />
