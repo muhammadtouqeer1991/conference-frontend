@@ -23,6 +23,9 @@ export default function EmailQueuePage() {
       const result = await getEmailQueue(organizationId);
       setQueue(result.data);
       setOrganizations(result.organizations || []);
+      if (!superAdmin && organizationId === "" && result.organizations?.length) {
+        setOrganizationId(result.organizations[0].id);
+      }
     } catch (failure) {
       setError(getApiError(failure));
     } finally {
@@ -40,7 +43,7 @@ export default function EmailQueuePage() {
     setError("");
     setNotice("");
     try {
-      const result = await runEmailQueueNow();
+      const result = await runEmailQueueNow(superAdmin ? organizationId : organizationId);
       setNotice(`${result.queued_count} email queue item(s) queued for processing.`);
       await loadQueue();
     } catch (failure) {
