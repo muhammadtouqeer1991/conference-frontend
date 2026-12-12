@@ -42,12 +42,14 @@ function ApplicationWorkspace({ scope }) {
       getSpeakerApplications(teamId, eventId),
       getPresentations(teamId, eventId),
       getProgramSessions(teamId, eventId),
-      getConferenceSpeakers(teamId, eventId),
       api.get(`${base}/faculty`).catch(() => ({ data: { data: { declarations: [] } } })),
     ])
-      .then(([records, files, program, speakers, faculty]) => { if (active) { setApplications(records); setDocuments(files); setSessions(program.data); setManagedSpeakers(speakers); setDeclarations(faculty.data.data.declarations || []); } })
+      .then(([records, files, program, faculty]) => { if (active) { setApplications(records); setDocuments(files); setSessions(program.data); setDeclarations(faculty.data.data.declarations || []); } })
       .catch((failure) => { if (active) setError(getApiError(failure)); })
       .finally(() => { if (active) setLoading(false); });
+    getConferenceSpeakers(teamId, eventId)
+      .then((speakers) => { if (active) setManagedSpeakers(speakers); })
+      .catch(() => {});
     return () => { active = false; };
   }, [teamId, eventId, canManage]);
   async function createAccount(event) {
@@ -59,7 +61,14 @@ function ApplicationWorkspace({ scope }) {
       const result = await createSpeakerAccount(teamId, eventId, accountForm);
       setNotice(result.message);
       setAccountForm({ name: "", email: "", password: "", password_confirmation: "", affiliation: "", bio: "" });
-      setManagedSpeakers(await getConferenceSpeakers(teamId, eventId));
+      setManagedSpeakers((current) => [{
+        id: result.data.speaker_id,
+        name: result.data.name,
+        email: result.data.email,
+        affiliation: result.data.affiliation,
+        bio: result.data.bio,
+        sessions: [],
+      }, ...current.filter((speaker) => speaker.id !== result.data.speaker_id)]);
     } catch (failure) {
       setError(getApiError(failure));
     } finally {
