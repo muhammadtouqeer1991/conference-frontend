@@ -24,3 +24,13 @@ test("speaker-only account entry goes to speaker tools, not admin pages", () => 
   assert.equal(signInDestination("/admin/speaker-applications", speaker), "/my-speaker-applications");
   assert.equal(signInDestination(null, speaker), "/my-speaker-applications");
 });
+
+test("delegate accounts are not routed to company admin management", () => {
+  const delegate = {
+    roles: ["doctor-delegate"],
+    permissions: [],
+    organizations: [{ id: "pcs", role: "doctor-delegate", permissions: [] }],
+  };
+  assert.equal(signInDestination("/admin", delegate), "/admin");
+  assert.equal(signInDestination("/admin/registrations", delegate), "/admin");
+});
