@@ -36,7 +36,7 @@ export default function RegisterPage() {
           <>
             <span className="eyebrow">ACCOUNT CREATED</span>
             <h1 id="auth-title">You’re ready to sign in</h1>
-            <p className="auth-intro">Your account is ready. Sign in to find an event and submit applications. The speaker role is added only after organizer approval.</p>
+            <p className="auth-intro">Your account is ready for this company domain. Sign in to view company events and registrations. A confirmation email and Super Admin queue entry are created for company signup.</p>
             <Link className="btn btn-primary btn-lg w-100" href={loginPath}>Continue to sign in</Link>
           </>
         ) : (
