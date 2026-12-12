@@ -22,7 +22,11 @@ export default function MySpeakerApplicationsPage() {
   const [managedSchedule, setManagedSchedule] = useState([]);
   useEffect(() => {
     let active = true;
-    getCurrentUser().then(() => Promise.all([getMySpeakerApplications(), getMyScientificDocuments(), getManagedSpeakerSchedule()]))
+    getCurrentUser().then(() => Promise.all([
+      getMySpeakerApplications(),
+      getMyScientificDocuments(),
+      getManagedSpeakerSchedule().catch(() => []),
+    ]))
       .then(([records, files, managed]) => { if (active) { setApplications(records); setDocuments(files); setManagedSchedule(managed); } })
       .catch((failure) => { if (active) { if (failure.response?.status === 401) router.replace("/login"); else setError(getApiError(failure)); } })
       .finally(() => { if (active) setLoading(false); });

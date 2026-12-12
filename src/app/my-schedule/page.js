@@ -42,7 +42,10 @@ export default function MySchedulePage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getAllMyRegistrations(), getManagedSpeakerSchedule()])
+    Promise.all([
+      getAllMyRegistrations(),
+      getManagedSpeakerSchedule().catch(() => []),
+    ])
       .then(async ([registrations, managed]) => {
         const approved = registrations.filter((item) => item.status === "approved");
         const unique = [...new Map(approved.map((item) => [item.conference.id, {
