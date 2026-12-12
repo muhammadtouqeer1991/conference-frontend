@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getApiError, getCurrentUser } from "@/services/auth";
 import { getAccessOptions, getAccessUsers, saveAccessRole, saveUserAccess } from "@/services/access";
+import { api } from "@/services/api";
+import { getOrganizations } from "@/services/conferences";
 
 const emptyRole = { name: "", description: "", permission_ids: [] };
 const permissionNames = {
@@ -34,15 +36,27 @@ export default function AccessPage() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  const [superAdmin, setSuperAdmin] = useState(false);
+  const [companyUsers, setCompanyUsers] = useState([]);
+  const [companyOrganization, setCompanyOrganization] = useState(null);
   useEffect(() => {
     let active = true;
     getCurrentUser().then(async (user) => {
-      if (!user.roles.includes("super-admin")) {
-        router.replace("/admin");
-        return;
+      const isSuperAdmin = user.roles.includes("super-admin");
+      setSuperAdmin(isSuperAdmin);
+      if (isSuperAdmin) {
+        const result = await getAccessOptions();
+        if (active) { setAllowed(true); setOptions(result); }
+      } else {
+        const organizations = await getOrganizations();
+        const organization = organizations.find((item) =>
+          item.status === "active"
+          && user.organizations?.some((membership) => membership.id === item.id && membership.role === "conference-organizer")
+        ) || organizations[0];
+        if (!organization) throw new Error("No active company is assigned to this account.");
+        const response = await api.get(`/organizations/${encodeURIComponent(organization.id)}/users`);
+        if (active) { setAllowed(true); setCompanyOrganization(organization); setCompanyUsers(response.data.data); }
       }
-      const result = await getAccessOptions();
-      if (active) { setAllowed(true); setOptions(result); }
     }).catch((requestError) => {
       if (!active) return;
       if (requestError.response?.status === 401) router.replace("/login");
@@ -51,7 +65,7 @@ export default function AccessPage() {
     return () => { active = false; };
   }, [router, attempt]);
   useEffect(() => {
-    if (!allowed) return;
+    if (!allowed || !superAdmin) return;
     let active = true;
     getAccessUsers(query, page).then((result) => { if (active) setUsers(result); })
       .catch((requestError) => { if (active) setError(getApiError(requestError)); });
@@ -89,13 +103,29 @@ export default function AccessPage() {
     } catch (requestError) { setError(getApiError(requestError)); }
     finally { setSaving(false); }
   }
+  async function removeCompanyUser(companyUser) {
+    if (!window.confirm(`Remove ${companyUser.name} from ${companyOrganization?.name}? This removes their company access, not their global account.`)) return;
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await api.delete(`/organizations/${encodeURIComponent(companyOrganization.id)}/users/${encodeURIComponent(companyUser.id)}`);
+      setCompanyUsers((current) => current.filter((entry) => entry.id !== companyUser.id));
+      setNotice("User removed from this company. Their global account remains active.");
+    } catch (requestError) { setError(getApiError(requestError)); }
+    finally { setSaving(false); }
+  }
   const lockedRole = options.roles.find((item) => item.id === roleId)?.slug === "super-admin";
   return <main className="workspace-page"><section className="workspace-content container">
-    <span className="eyebrow">SUPER ADMIN ONLY</span><h1>Roles &amp; permissions</h1>
-    <p className="text-secondary">Create roles, choose their permissions, then assign users to roles and event teams.</p>
+    <span className="eyebrow">{superAdmin ? "SUPER ADMIN ONLY" : "COMPANY ACCESS"}</span><h1>{superAdmin ? "Roles & permissions" : "Company users"}</h1>
+    <p className="text-secondary">{superAdmin ? "Create roles, choose their permissions, then assign users to roles and event teams." : "Review users with access to this company and remove access when necessary."}</p>
     {error && <div className="alert alert-danger" role="alert">{error}<button className="btn btn-sm btn-outline-secondary ms-2" onClick={() => setAttempt((current) => current + 1)}>Reload access data</button></div>}
     {notice && <div className="alert alert-success" role="status">{notice}</div>}
-    {loading ? <p role="status">Loading access settings...</p> : allowed && <>
+    {loading ? <p role="status">Loading access settings...</p> : allowed && (!superAdmin ? (
+      <section className="account-panel d-block mb-4">
+        <h2>{companyOrganization?.name}</h2>
+        <p className="text-secondary">Only users with membership in this company are listed. Removing access does not delete their global account or registrations in another company.</p>
+        {companyUsers.length === 0 ? <p className="mb-0">No users are assigned to this company.</p> : <div className="table-responsive"><table className="table"><thead><tr><th>User</th><th>Email</th><th>Company role</th><th>Action</th></tr></thead><tbody>{companyUsers.map((companyUser) => <tr key={companyUser.id}><td><strong>{companyUser.name}</strong></td><td>{companyUser.email}</td><td>{companyUser.membership_role || "Company member"}</td><td><button className="btn btn-sm btn-outline-danger" disabled={saving} onClick={() => removeCompanyUser(companyUser)}>Remove access</button></td></tr>)}</tbody></table></div>}
+      </section>
+    ) : <>
       <section className="account-panel d-block mb-4">
         <h2>1. Set up roles</h2><p className="text-secondary">A role is a reusable set of permissions. Editing one affects all users with that role. Super Admin always has full access.</p>
         <label className="form-label" htmlFor="access-role">Choose a role to edit, or create a new one</label>
@@ -122,6 +152,6 @@ export default function AccessPage() {
           <div className="d-flex gap-2"><button className="btn btn-primary">{saving ? "Saving..." : "Save user access"}</button><button className="btn btn-outline-secondary" type="button" onClick={() => setSelected(null)}>Cancel</button></div>
         </fieldset>
       </form>}
-    </>}
+    </>)}
   </section></main>;
 }

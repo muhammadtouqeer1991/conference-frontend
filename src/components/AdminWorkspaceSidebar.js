@@ -62,7 +62,7 @@ export default function AdminWorkspaceSidebar({ section, onSectionChange, requir
         else if (onSectionChange) { event.preventDefault(); onSectionChange(item.id); }
       }}><AppIcon name={item.icon} /><span>{item.title}</span>{item.id === "requirements" && requirementCount !== undefined && <small>{requirementCount}</small>}</Link>)}
       {superAdmin && <Link href="/admin/organizations" aria-current={section === "organizations" ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="building" /><span>Companies & event teams</span></Link>}
-      {superAdmin && <Link href="/admin/access" aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="shield-halved" /><span>Users & roles</span></Link>}
+      {(superAdmin || companyAdmin) && <Link href="/admin/access" aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="shield-halved" /><span>{superAdmin ? "Users & roles" : "Company users"}</span></Link>}
       {superAdmin && <Link href="/admin/settings" aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="lock" /><span>Platform settings</span></Link>}
       {superAdmin && <Link href="/activity-log" aria-current={section === "activity-log" ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="circle-info" /><span>Activity log</span></Link>}
       {companyGroups.map((group) => {
