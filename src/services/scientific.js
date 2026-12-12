@@ -9,6 +9,17 @@ export function getMyScientificDocuments() {
   return getAllRecords("/scientific-documents/mine");
 }
 
+export async function getManagedSpeakerSchedule() {
+  return (await api.get("/speaker-schedule/mine")).data.data;
+}
+
+export async function uploadManagedSpeakerPresentation(speakerId, sessionId, file) {
+  const data = new FormData();
+  data.append("file", file);
+  data.append("session_id", sessionId);
+  return (await api.post(`/speaker-profiles/${encodeURIComponent(speakerId)}/sessions/${encodeURIComponent(sessionId)}/presentation`, data)).data.data;
+}
+
 export function getSpeakerApplications(teamId, eventId) {
   return getAllRecords(`${eventPath(teamId, eventId)}/speaker-applications`);
 }

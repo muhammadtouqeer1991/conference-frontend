@@ -6,6 +6,7 @@ import EventDashboardShell from "@/components/EventDashboardShell";
 import { getApiError } from "@/services/auth";
 import { getPublicProgram } from "@/services/program";
 import { getMyRegistrations } from "@/services/registrations";
+import { getManagedSpeakerSchedule } from "@/services/scientific";
 import AppIcon from "@/components/AppIcon";
 
 async function getAllMyRegistrations() {
@@ -37,8 +38,8 @@ export default function MySchedulePage() {
 
   useEffect(() => {
     let active = true;
-    getAllMyRegistrations()
-      .then(async (registrations) => {
+    Promise.all([getAllMyRegistrations(), getManagedSpeakerSchedule()])
+      .then(async ([registrations, managed]) => {
         const approved = registrations.filter((item) => item.status === "approved");
         const unique = [...new Map(approved.map((item) => [item.conference.id, {
           conference: item.conference,
@@ -49,6 +50,11 @@ export default function MySchedulePage() {
           registration,
           sessions: await getPublicProgram(conference.slug),
         })));
+        managed.forEach((event) => {
+          if (!results.some((item) => item.conference.id === event.conference.id)) {
+            results.push({ conference: event.conference, registration: null, sessions: event.sessions });
+          }
+        });
         if (active) {
           setEvents(results.sort((a, b) => new Date(a.conference.starts_at) - new Date(b.conference.starts_at)));
           setError("");
@@ -79,16 +85,16 @@ export default function MySchedulePage() {
         {loading ? (
           <div className="dashboard-loading"><span className="spinner-border text-primary" role="status" /><p>Loading your conference schedule...</p></div>
         ) : events.length === 0 ? (
-          <div className="account-panel"><div className="admin-shortcut-icon"><AppIcon name="calendar-days" /></div><div><h2>No approved events yet</h2><p>Your schedule appears after an event application is approved. Submitted and pending applications remain in My registrations.</p><Link className="btn btn-primary" href="/my-registrations">View applications</Link></div></div>
+          <div className="account-panel"><div className="admin-shortcut-icon"><AppIcon name="calendar-days" /></div><div><h2>No assigned events yet</h2><p>Your schedule appears after the event team assigns you to a speaker session or approves an event registration.</p><Link className="btn btn-primary" href="/my-speaker-applications">View speaker sessions</Link></div></div>
         ) : (
           <div className="mobile-schedule-list">
             {events.map(({ conference, registration, sessions }) => (
               <section className="account-panel d-block mobile-schedule-event" key={conference.id}>
                 <div className="mobile-schedule-event-heading">
-                  <div><span className="role-tag">Approved registration</span><h2>{conference.name}</h2><p>{formatTime(conference.starts_at, conference.timezone || "UTC")}</p></div>
+                  <div><span className="role-tag">{registration ? "Approved registration" : "Speaker assignment"}</span><h2>{conference.name}</h2><p>{formatTime(conference.starts_at, conference.timezone || "UTC")}</p></div>
                   <div className="d-flex flex-wrap gap-2">
                     <Link className="btn btn-primary btn-sm" href={`/conferences/${encodeURIComponent(conference.slug)}`}>Event details</Link>
-                    {registration.pass_id && <Link className="btn btn-outline-secondary btn-sm" href={`/passes/${encodeURIComponent(registration.pass_id)}`}>Digital pass</Link>}
+                    {registration?.pass_id && <Link className="btn btn-outline-secondary btn-sm" href={`/passes/${encodeURIComponent(registration.pass_id)}`}>Digital pass</Link>}
                   </div>
                 </div>
                 {sessions.length === 0 ? <p className="mb-0">The organizer has not published any program sessions for this event yet.</p> : <ol className="mobile-session-list">
