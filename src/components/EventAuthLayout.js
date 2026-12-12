@@ -17,7 +17,7 @@ export default function EventAuthLayout({ mode, children }) {
   useEffect(() => {
     if (publicAuth && session.user) {
       const redirectTo = mode === "login" ? new URLSearchParams(window.location.search).get("redirect") : null;
-      router.replace(signInDestination(redirectTo));
+      router.replace(signInDestination(redirectTo, session.user));
     }
     if (!publicAuth && !session.loading && !session.error && !session.user) router.replace("/login?redirect=%2Fchange-password");
   }, [mode, publicAuth, session.user, session.loading, session.error, router]);

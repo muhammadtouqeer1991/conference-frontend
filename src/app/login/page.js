@@ -22,8 +22,9 @@ export default function LoginPage() {
     setIsSubmitting(true);
 
     try {
+      let user = null;
       if (challenge) {
-        await verifyTwoFactor(code.trim());
+        user = await verifyTwoFactor(code.trim());
       } else {
         const result = await signIn(values);
         if (result.two_factor_required) {
@@ -31,9 +32,10 @@ export default function LoginPage() {
           setValues((current) => ({ ...current, password: "" }));
           return;
         }
+        user = result.data;
       }
       const redirectTo = new URLSearchParams(window.location.search).get("redirect");
-      router.replace(signInDestination(redirectTo));
+      router.replace(signInDestination(redirectTo, user));
     } catch (requestError) {
       setError(getApiError(requestError));
     } finally {

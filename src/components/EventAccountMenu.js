@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { getApiError, signOut } from "@/services/auth";
 import AppIcon from "@/components/AppIcon";
 import { hasStaffDuties } from "@/services/workspace";
+import { isSpeakerOnly } from "@/services/auth-navigation";
 
 export default function EventAccountMenu({ user, onLogout, onNavigate, disabled = false }) {
   const router = useRouter();
@@ -14,6 +15,7 @@ export default function EventAccountMenu({ user, onLogout, onNavigate, disabled 
   const [error, setError] = useState("");
   const root = useRef(null);
   const trigger = useRef(null);
+  const speakerOnly = isSpeakerOnly(user);
 
   useEffect(() => {
     function outside(event) {
@@ -49,12 +51,16 @@ export default function EventAccountMenu({ user, onLogout, onNavigate, disabled 
         if (disabled) { event.preventDefault(); return; }
         onNavigate?.(event);
         if (!event.defaultPrevented) setOpen(false);
-      }}>Dashboard</Link>
-      <Link href="/my-registrations" onClick={(event) => {
+      }}>{speakerOnly ? "Speaker workspace" : "Dashboard"}</Link>
+      {speakerOnly ? <>
+      <Link href="/my-speaker-applications" onClick={() => setOpen(false)}>My speaker applications</Link>
+      <Link href="/my-faculty" onClick={() => setOpen(false)}>Faculty declarations & duties</Link>
+      <Link href="/my-schedule" onClick={() => setOpen(false)}>My assigned sessions</Link>
+      </> : <Link href="/my-registrations" onClick={(event) => {
         if (disabled) { event.preventDefault(); return; }
         onNavigate?.(event);
         if (!event.defaultPrevented) setOpen(false);
-      }}>My registrations &amp; passes</Link>
+      }}>My registrations &amp; passes</Link>}
       {hasStaffDuties(user) && <Link href="/my-staff-assignments" onClick={(event) => {
         if (disabled) { event.preventDefault(); return; }
         onNavigate?.(event);

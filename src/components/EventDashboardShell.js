@@ -8,6 +8,7 @@ import { EventSiteBrand } from "@/components/EventSiteHeader";
 import EventAccountMenu from "@/components/EventAccountMenu";
 import AppIcon from "@/components/AppIcon";
 import { canReviewClientRequests, hasStaffDuties } from "@/services/workspace";
+import { isSpeakerOnly } from "@/services/auth-navigation";
 import "@/app/home.css";
 import "@/app/client-planning.css";
 import "@/app/admin/workspace.css";
@@ -17,10 +18,7 @@ export default function EventDashboardShell({ children, disabled = false, onLogo
   const pathname = usePathname();
   const session = useEventSession();
   const Content = contentAsDiv ? "div" : "main";
-  const speakerOnly = Boolean(
-    session.user?.roles?.includes("speaker")
-      && !session.user?.roles?.some((role) => ["super-admin", "conference-organizer", "doctor-delegate", "sponsor-exhibitor", "staff-volunteer"].includes(role))
-  );
+  const speakerOnly = isSpeakerOnly(session.user);
   useEffect(() => {
     if (!session.loading && !session.error && !session.user) {
       const destination = preserveSearch ? `${pathname}${window.location.search}` : pathname;
@@ -46,6 +44,9 @@ export default function EventDashboardShell({ children, disabled = false, onLogo
               else if (pathname !== "/admin") onDashboardNavigate?.(event);
             }}><AppIcon name="chart-line" /><span>Dashboard</span></Link>
             {speakerOnly ? <>
+            <Link href="/my-speaker-applications" aria-current={pathname === "/my-speaker-applications" ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="heart-pulse" /><span>My speaker applications</span></Link>
+            <Link href="/my-faculty" aria-current={pathname === "/my-faculty" ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="calendar-check" /><span>Faculty declarations & duties</span></Link>
+            <Link href="/my-schedule" aria-current={pathname === "/my-schedule" ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="calendar-days" /><span>My assigned sessions</span></Link>
             <Link href="/notifications" aria-current={pathname === "/notifications" ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="bell" /><span>Alerts</span></Link>
             </> : <>
             <section className="account-nav-group" aria-labelledby="account-attending-heading">
@@ -72,10 +73,10 @@ export default function EventDashboardShell({ children, disabled = false, onLogo
             }}><AppIcon name="user-doctor" /><span>Group registration</span></Link>
             </section>
             </>}
-            <section className="account-nav-group" aria-labelledby="account-speaker-heading">
+            {!speakerOnly && <section className="account-nav-group" aria-labelledby="account-speaker-heading">
             <h2 id="account-speaker-heading">Speaker access</h2>
             <Link href="/my-speaker-applications" aria-current={pathname === "/my-speaker-applications" ? "page" : undefined} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}><AppIcon name="heart-pulse" /><span>My speaker applications</span></Link>
-            </section>
+            </section>}
             {canReviewClientRequests(session.user) && <Link className="account-management-link" href="/admin/requests" aria-disabled={disabled} onClick={(event) => {
               if (disabled) event.preventDefault();
               else if (pathname === "/client-requirement") onDashboardNavigate?.(event);
