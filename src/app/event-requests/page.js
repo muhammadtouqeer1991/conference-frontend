@@ -10,6 +10,7 @@ import { getApiError, getCurrentUser } from "@/services/auth";
 import { deleteEventQuote, eventRequestAction } from "@/services/client-planning";
 import AdminWorkspaceSidebar from "@/components/AdminWorkspaceSidebar";
 import AppIcon from "@/components/AppIcon";
+import { RequestActions } from "@/components/ManageClientRequests";
 import { formatBudgetMoney, formatPlanningMoney } from "@/services/client-planning";
 import "../client-planning.css";
 
@@ -91,6 +92,32 @@ export default function ClientRequestsPage() {
     }
   }
 
+  async function companyAction(kind, payload) {
+    if (["quote", "convert", "ledger"].includes(kind) && !window.confirm(kind === "convert"
+      ? "Create one private draft event from this accepted quotation?"
+      : kind === "quote"
+        ? "Send this quotation version to the client?"
+        : "Record this verified client receipt or expense?")) return false;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const updated = await eventRequestAction(selected.id, kind, typeof payload === "function" ? payload() : payload);
+      setRequests((current) => current.map((item) => item.id === updated.id ? updated : item));
+      setNotice(kind === "quote"
+        ? "Quotation sent. The client can review it."
+        : kind === "convert"
+          ? "Private draft event created."
+          : "Requirements review saved.");
+      return true;
+    } catch (failure) {
+      setError(getApiError(failure));
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function respond(request, data) {
     if (!window.confirm("Send this decision on the displayed quotation version? Acceptance does not record payment.")) return;
     setSaving(true); setError(""); setNotice("");
@@ -124,7 +151,7 @@ export default function ClientRequestsPage() {
           {selected.conference && <div className="alert alert-info request-event-link"><AppIcon name="calendar-check" /><span><strong>{selected.conference.name}</strong> is now in {selected.conference.status} setup.</span><Link href={`/admin/conferences?organizationId=${encodeURIComponent(selected.conference.organization_id)}&conferenceId=${encodeURIComponent(selected.conference.id)}`}>Open event</Link></div>}
           <details className="request-brief-details"><summary>View requirement brief</summary><div><ClientRequestDetails request={selected} /></div></details>
           {selected.quotes.map((quote) => <QuotationSummary key={quote.id} quote={quote} />)}
-          {companyAdmin && selected.quotes.some((quote) => ["sent", "superseded"].includes(quote.status)) && <section className="planning-quote-editor"><h3>Delete incorrect quotation</h3><p className="text-secondary">Accepted or declined quotations cannot be deleted.</p>{selected.quotes.filter((quote) => ["sent", "superseded"].includes(quote.status)).map((quote) => <button type="button" className="btn btn-outline-danger me-2 mb-2" key={quote.id} disabled={saving} onClick={() => deleteQuote(selected, quote)}>Delete version {quote.version}</button>)}</section>}
+          {companyAdmin && <RequestActions request={selected} saving={saving} onAction={companyAction} onDeleteQuote={(quoteId) => deleteQuote(selected, selected.quotes.find((quote) => quote.id === quoteId))} includeFinance={false} />}
           {selected.status === "quoted" && selected.quotes[0]?.status === "sent" && (new Date(selected.quotes[0].expires_at) > new Date()
             ? <ClientResponseForm key={selected.quotes[0].id} request={selected} saving={saving} onRespond={respond} />
             : <p className="alert alert-warning">This quotation has expired. Contact the event team for an updated quotation.</p>)}
