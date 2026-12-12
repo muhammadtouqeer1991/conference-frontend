@@ -15,3 +15,7 @@ export async function queueEmail(details) {
 export async function retryQueuedEmail(id) {
   return (await api.post(`/email-queue/${encodeURIComponent(id)}/retry`)).data.data;
 }
+
+export async function runEmailQueueNow() {
+  return (await api.post("/email-queue/run-now")).data.data;
+}
