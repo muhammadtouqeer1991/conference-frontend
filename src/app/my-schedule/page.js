@@ -8,6 +8,8 @@ import { getPublicProgram } from "@/services/program";
 import { getMyRegistrations } from "@/services/registrations";
 import { getManagedSpeakerSchedule } from "@/services/scientific";
 import AppIcon from "@/components/AppIcon";
+import useEventSession from "@/services/use-event-session";
+import { isSpeakerOnly } from "@/services/auth-navigation";
 
 async function getAllMyRegistrations() {
   const records = [];
@@ -31,6 +33,8 @@ function formatTime(value, timezone) {
 }
 
 export default function MySchedulePage() {
+  const { user } = useEventSession();
+  const speakerOnly = isSpeakerOnly(user);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -76,10 +80,10 @@ export default function MySchedulePage() {
         <h1>My schedule</h1>
         <p className="text-secondary">Your published conference sessions, entry pass and day-of-event shortcuts in one mobile workspace.</p>
         <nav className="mobile-event-actions mb-4" aria-label="Mobile event shortcuts">
-          <Link className="btn btn-outline-secondary" href="/my-registrations"><AppIcon name="qrcode" /> My pass</Link>
-          <Link className="btn btn-outline-secondary" href="/my-meals"><AppIcon name="utensils" /> Meals</Link>
+          {!speakerOnly && <Link className="btn btn-outline-secondary" href="/my-registrations"><AppIcon name="qrcode" /> My pass</Link>}
+          {!speakerOnly && <Link className="btn btn-outline-secondary" href="/my-meals"><AppIcon name="utensils" /> Meals</Link>}
           <Link className="btn btn-outline-secondary" href="/notifications"><AppIcon name="bell" /> Alerts</Link>
-          <Link className="btn btn-outline-secondary" href="/conferences"><AppIcon name="calendar-days" /> Events</Link>
+          {!speakerOnly && <Link className="btn btn-outline-secondary" href="/conferences"><AppIcon name="calendar-days" /> Events</Link>}
         </nav>
         {error && <div className="alert alert-danger" role="alert">{error}<button className="btn btn-outline-secondary ms-2" type="button" onClick={() => { setLoading(true); setAttempt((value) => value + 1); }}>Try again</button></div>}
         {loading ? (
@@ -97,7 +101,7 @@ export default function MySchedulePage() {
                     {registration?.pass_id && <Link className="btn btn-outline-secondary btn-sm" href={`/passes/${encodeURIComponent(registration.pass_id)}`}>Digital pass</Link>}
                   </div>
                 </div>
-                {sessions.length === 0 ? <p className="mb-0">The organizer has not published any program sessions for this event yet.</p> : <ol className="mobile-session-list">
+                {sessions.length === 0 ? <p className="mb-0">{speakerOnly && !registration ? "No session has been assigned to this speaker profile yet." : "The organizer has not published any program sessions for this event yet."}</p> : <ol className="mobile-session-list">
                   {[...sessions].sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)).map((session) => (
                     <li key={session.id}>
                       <time dateTime={session.starts_at}>{formatTime(session.starts_at, conference.timezone || "UTC")}</time>
