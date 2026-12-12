@@ -6,7 +6,7 @@ import AdminEventScope, { useAdminEventScope } from "@/components/AdminEventScop
 import ScientificDocuments from "@/components/ScientificDocuments";
 import { getApiError } from "@/services/auth";
 import { getSpeakerApplications, getPresentations, decideSpeaker, createSpeakerAccount } from "@/services/scientific";
-import { getProgramSessions } from "@/services/program";
+import { getConferenceSpeakers, getProgramSessions } from "@/services/program";
 import { api } from "@/services/api";
 
 export default function SpeakerApplicationsPage() {
@@ -33,6 +33,7 @@ function ApplicationWorkspace({ scope }) {
   const [reviewNotes, setReviewNotes] = useState({});
   const [reviewConfirmed, setReviewConfirmed] = useState({});
   const [accountForm, setAccountForm] = useState({ name: "", email: "", password: "", password_confirmation: "", affiliation: "", bio: "" });
+  const [managedSpeakers, setManagedSpeakers] = useState([]);
   useEffect(() => {
     if (!eventId || !canManage) return;
     let active = true;
@@ -41,9 +42,10 @@ function ApplicationWorkspace({ scope }) {
       getSpeakerApplications(teamId, eventId),
       getPresentations(teamId, eventId),
       getProgramSessions(teamId, eventId),
+      getConferenceSpeakers(teamId, eventId),
       api.get(`${base}/faculty`).catch(() => ({ data: { data: { declarations: [] } } })),
     ])
-      .then(([records, files, program, faculty]) => { if (active) { setApplications(records); setDocuments(files); setSessions(program.data); setDeclarations(faculty.data.data.declarations || []); } })
+      .then(([records, files, program, speakers, faculty]) => { if (active) { setApplications(records); setDocuments(files); setSessions(program.data); setManagedSpeakers(speakers); setDeclarations(faculty.data.data.declarations || []); } })
       .catch((failure) => { if (active) setError(getApiError(failure)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -57,6 +59,7 @@ function ApplicationWorkspace({ scope }) {
       const result = await createSpeakerAccount(teamId, eventId, accountForm);
       setNotice(result.message);
       setAccountForm({ name: "", email: "", password: "", password_confirmation: "", affiliation: "", bio: "" });
+      setManagedSpeakers(await getConferenceSpeakers(teamId, eventId));
     } catch (failure) {
       setError(getApiError(failure));
     } finally {
@@ -183,7 +186,11 @@ function ApplicationWorkspace({ scope }) {
           <div className="col-md-12"><label className="form-label" htmlFor="speaker-account-bio">Professional biography (optional)</label><textarea id="speaker-account-bio" className="form-control" maxLength={5000} rows={4} value={accountForm.bio} onChange={(event) => setAccountForm({ ...accountForm, bio: event.target.value })} /></div>
         </div>
         <button className="btn btn-primary mt-3">{busy ? "Creating..." : "Create speaker account"}</button>
-      </fieldset></form></section>}
+      </fieldset></form>
+      <hr className="my-4" />
+      <div className="speaker-app-section-heading"><div><span className="eyebrow">Event speaker profiles</span><h2>Created speakers</h2></div><span className="role-tag">{managedSpeakers.length} profiles</span></div>
+      {!managedSpeakers.length ? <p className="text-secondary mb-0">No managed speaker profiles have been created for this event yet.</p> : <div className="d-grid gap-2">{managedSpeakers.map((speaker) => <article className="account-panel d-block" key={speaker.id}><div className="d-flex justify-content-between align-items-start gap-3"><div><strong>{speaker.name}</strong>{speaker.email && <p className="text-secondary mb-1">{speaker.email}</p>}{speaker.affiliation && <p className="mb-1">{speaker.affiliation}</p>}{speaker.sessions?.length ? <small className="text-secondary">{speaker.sessions.length} session assignment(s)</small> : <small className="text-secondary">Not assigned to a session yet</small>}</div><Link className="btn btn-sm btn-outline-primary" href={programHref}>Assign session</Link></div></article>)}</div>}
+      </section>}
     </>}
   </section></main>;
 }
