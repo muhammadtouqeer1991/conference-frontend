@@ -25,6 +25,10 @@ export async function decideSpeaker(teamId, eventId, id, details) {
   return (await api.post(`${eventPath(teamId, eventId)}/speaker-applications/${encodeURIComponent(id)}/decision`, details)).data.data;
 }
 
+export async function createSpeakerAccount(teamId, eventId, details) {
+  return (await api.post(`${eventPath(teamId, eventId)}/speaker-accounts`, details)).data;
+}
+
 export async function uploadScientificFile(path, file, sessionId) {
   const data = new FormData();
   data.append("file", file);

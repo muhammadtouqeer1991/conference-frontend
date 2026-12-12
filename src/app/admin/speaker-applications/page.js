@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import AdminEventScope, { useAdminEventScope } from "@/components/AdminEventScope";
 import ScientificDocuments from "@/components/ScientificDocuments";
 import { getApiError } from "@/services/auth";
-import { getSpeakerApplications, getPresentations, decideSpeaker } from "@/services/scientific";
+import { getSpeakerApplications, getPresentations, decideSpeaker, createSpeakerAccount } from "@/services/scientific";
 import { getProgramSessions } from "@/services/program";
 import { api } from "@/services/api";
 
@@ -32,6 +32,7 @@ function ApplicationWorkspace({ scope }) {
   const [declarations, setDeclarations] = useState([]);
   const [reviewNotes, setReviewNotes] = useState({});
   const [reviewConfirmed, setReviewConfirmed] = useState({});
+  const [accountForm, setAccountForm] = useState({ name: "", email: "", password: "", password_confirmation: "", affiliation: "", bio: "" });
   useEffect(() => {
     if (!eventId || !canManage) return;
     let active = true;
@@ -47,6 +48,21 @@ function ApplicationWorkspace({ scope }) {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [teamId, eventId, canManage]);
+  async function createAccount(event) {
+    event.preventDefault();
+    setError("");
+    setNotice("");
+    setBusy(true);
+    try {
+      const result = await createSpeakerAccount(teamId, eventId, accountForm);
+      setNotice(result.message);
+      setAccountForm({ name: "", email: "", password: "", password_confirmation: "", affiliation: "", bio: "" });
+    } catch (failure) {
+      setError(getApiError(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
   async function decide(application, decision) {
     if (decision === "rejected" && (notes[application.id]?.trim().length || 0) < 10) {
       setError("Enter at least 10 characters of feedback before rejecting this application.");
@@ -85,8 +101,6 @@ function ApplicationWorkspace({ scope }) {
     }
   }
   const programHref = `/admin/program?organizationId=${encodeURIComponent(scope.teamId)}&conferenceId=${encodeURIComponent(scope.eventId)}`;
-  const event = scope.events.find((item) => item.id === scope.eventId);
-  const publicEventHref = event?.slug ? `/conferences/${encodeURIComponent(event.slug)}` : "/conferences";
   const submittedCount = applications.filter((application) => application.status === "submitted").length;
   const approvedCount = applications.filter((application) => application.status === "approved").length;
   const rejectedCount = applications.filter((application) => application.status === "rejected").length;
@@ -108,10 +122,11 @@ function ApplicationWorkspace({ scope }) {
         <article><span>03</span><div><small>Rejected applications</small><strong>{rejectedCount}</strong></div></article>
         <article><span>04</span><div><small>Presentation files</small><strong>{documents.length}</strong></div></article>
       </div>}
-      {!loading && <aside className="speaker-account-explanation"><span className="eyebrow">Speaker account flow</span><div><strong>1. Create or sign in</strong><p>The speaker uses a normal platform account from <Link href="/register">Registration</Link> or <Link href="/login">Login</Link>.</p></div><div><strong>2. Apply to this event</strong><p>The speaker opens <Link href={publicEventHref}>the public event page</Link> and submits “Apply as a speaker.”</p></div><div><strong>3. Approval unlocks uploads</strong><p><Link href="/my-speaker-applications">My speaker applications</Link> appears after approval. The organizer assigns a session, then its presentation PDF can be uploaded.</p></div></aside>}
+      {!loading && <aside className="speaker-account-explanation"><span className="eyebrow">Company-managed speaker flow</span><div><strong>1. Create account</strong><p>The Company Admin creates the speaker login and event speaker profile in this workspace.</p></div><div><strong>2. Share access</strong><p>Provide the temporary password privately. The speaker signs in and may access approved speaker tools.</p></div><div><strong>3. Assign session</strong><p>Open Event schedule and assign the speaker profile to an active session.</p></div></aside>}
       <nav className="speaker-app-tabs" aria-label="Speaker management sections">
         <button type="button" className={activeTab === "applications" ? "active" : ""} aria-current={activeTab === "applications" ? "page" : undefined} onClick={() => setActiveTab("applications")}><span>1</span>Proposals</button>
         <button type="button" className={activeTab === "presentations" ? "active" : ""} aria-current={activeTab === "presentations" ? "page" : undefined} onClick={() => setActiveTab("presentations")}><span>2</span>Presentations <b>{documents.length}</b></button>
+        <button type="button" className={activeTab === "account" ? "active" : ""} aria-current={activeTab === "account" ? "page" : undefined} onClick={() => setActiveTab("account")}><span>3</span>Create speaker account</button>
       </nav>
       {loading ? <p className="account-panel d-block" role="status">Loading speaker applications...</p> : activeTab === "applications" && <div className="speaker-applications-layout">
         <section className="speaker-app-proposals">
@@ -158,6 +173,17 @@ function ApplicationWorkspace({ scope }) {
           return <article key={key} className="account-panel d-block speaker-presentation-card"><div><span className="speaker-field-label">{session?.title ? "Assigned session" : "Archived session"}</span><h3>{session?.title || "Session unavailable"} · {application?.name || "Speaker"}</h3></div><ScientificDocuments documents={files} label="Presentation" /></article>;
         })}
       </section>}
+      {!loading && activeTab === "account" && <section className="account-panel d-block"><div className="speaker-app-section-heading"><div><span className="eyebrow">Company-managed speaker</span><h2>Create speaker account</h2></div></div><p className="text-secondary">Create a normal speaker login for this event. Share the temporary password privately and ask the speaker to change it after sign-in.</p><form onSubmit={createAccount}><fieldset disabled={busy}>
+        <div className="row g-3">
+          <div className="col-md-6"><label className="form-label" htmlFor="speaker-account-name">Speaker name</label><input id="speaker-account-name" className="form-control" required maxLength={150} value={accountForm.name} onChange={(event) => setAccountForm({ ...accountForm, name: event.target.value })} /></div>
+          <div className="col-md-6"><label className="form-label" htmlFor="speaker-account-email">Email</label><input id="speaker-account-email" className="form-control" type="email" required maxLength={254} value={accountForm.email} onChange={(event) => setAccountForm({ ...accountForm, email: event.target.value })} /></div>
+          <div className="col-md-6"><label className="form-label" htmlFor="speaker-account-password">Temporary password</label><input id="speaker-account-password" className="form-control" type="password" required minLength={8} value={accountForm.password} onChange={(event) => setAccountForm({ ...accountForm, password: event.target.value })} /></div>
+          <div className="col-md-6"><label className="form-label" htmlFor="speaker-account-password-confirm">Confirm temporary password</label><input id="speaker-account-password-confirm" className="form-control" type="password" required minLength={8} value={accountForm.password_confirmation} onChange={(event) => setAccountForm({ ...accountForm, password_confirmation: event.target.value })} /></div>
+          <div className="col-md-6"><label className="form-label" htmlFor="speaker-account-affiliation">Institution (optional)</label><input id="speaker-account-affiliation" className="form-control" maxLength={200} value={accountForm.affiliation} onChange={(event) => setAccountForm({ ...accountForm, affiliation: event.target.value })} /></div>
+          <div className="col-md-12"><label className="form-label" htmlFor="speaker-account-bio">Professional biography (optional)</label><textarea id="speaker-account-bio" className="form-control" maxLength={5000} rows={4} value={accountForm.bio} onChange={(event) => setAccountForm({ ...accountForm, bio: event.target.value })} /></div>
+        </div>
+        <button className="btn btn-primary mt-3">{busy ? "Creating..." : "Create speaker account"}</button>
+      </fieldset></form></section>}
     </>}
   </section></main>;
 }

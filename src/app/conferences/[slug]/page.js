@@ -9,7 +9,6 @@ import { getApiError, getCurrentUser } from "@/services/auth";
 import { getPublicConference, getPublicDelegateCategories } from "@/services/conferences";
 import { submitAbstract } from "@/services/research";
 import { getPublicProgram } from "@/services/program";
-import { applyAsSpeaker } from "@/services/scientific";
 import { getPublicSponsorPackages, submitSponsorBooking } from "@/services/sponsors";
 import { getPublicHotels, submitHotelReservation } from "@/services/hotels";
 import { getPublicStalls, submitStallBooking } from "@/services/stalls";
@@ -86,10 +85,6 @@ function ConferenceDetails() {
   const [program, setProgram] = useState([]);
   const [programTrack, setProgramTrack] = useState("");
   const [programTopic, setProgramTopic] = useState("");
-  const [speakerForm, setSpeakerForm] = useState({ name: "", affiliation: "", bio: "", proposed_title: "", proposal: "", consent_accepted: false });
-  const [speakerError, setSpeakerError] = useState("");
-  const [speakerNotice, setSpeakerNotice] = useState("");
-  const [speakerSaving, setSpeakerSaving] = useState(false);
   const [categories, setCategories] = useState([]);
   const [sponsorPackages, setSponsorPackages] = useState([]);
   const [hotels, setHotels] = useState([]);
@@ -365,28 +360,10 @@ function ConferenceDetails() {
         </div>
         <nav className="public-conference-actions" aria-label="Event actions">
           <a href="#public-event-program"><AppIcon name="calendar-days" /><span><strong>View program</strong><small>Sessions and speakers</small></span></a>
-          <a href="#public-event-speaker"><AppIcon name="heart-pulse" /><span><strong>Apply as speaker</strong><small>Submit a proposal</small></span></a>
           <a href="#public-event-abstract"><AppIcon name="heart-pulse" /><span><strong>Submit abstract</strong><small>Share scientific work</small></span></a>
           <Link href={`/conferences/${encodeURIComponent(slug)}/floor-plan`}><AppIcon name="building" /><span><strong>Exhibition map</strong><small>View floor and booths</small></span></Link>
           <Link href={`/conferences/${encodeURIComponent(slug)}/publications`}><AppIcon name="shield-halved" /><span><strong>Publications</strong><small>Books and proceedings</small></span></Link>
         </nav>
-          <section id="public-event-speaker" className="account-panel d-block mt-4 public-conference-section">
-            <div className="public-conference-section-heading"><div><span className="eyebrow">SPEAKERS</span><h2>Apply as a speaker</h2></div></div><p className="public-section-intro">Submit a proposal for organizer review. If approved, the event team will assign a session.</p>
-            {speakerError && <p role="alert" className="alert alert-danger">{speakerError}</p>}{speakerNotice && <p role="status" className="alert alert-success">{speakerNotice} <Link href="/my-speaker-applications">My speaker applications</Link></p>}
-            {!user ? <div className="public-speaker-auth-actions"><Link className="btn btn-primary" href={`/register?redirect=${encodeURIComponent(`/conferences/${slug}`)}&purpose=speaker`}>Create speaker account</Link><Link className="btn btn-outline-secondary" href={`/login?redirect=${encodeURIComponent(`/conferences/${slug}`)}&purpose=speaker`}>Sign in to apply</Link></div> : new Date(conference.starts_at) <= new Date() ? <p>Speaker applications are closed because this event has started.</p> : <form onSubmit={async (event) => {
-              event.preventDefault(); setSpeakerError(""); setSpeakerNotice(""); setSpeakerSaving(true);
-              try { await applyAsSpeaker(slug, speakerForm); setSpeakerNotice("Application submitted for review. No entry registration or pass has been created."); setSpeakerForm({ name: "", affiliation: "", bio: "", proposed_title: "", proposal: "", consent_accepted: false }); }
-              catch (failure) { setSpeakerError(getApiError(failure)); }
-              finally { setSpeakerSaving(false); }
-            }}><fieldset disabled={speakerSaving}><legend className="visually-hidden">Speaker application details</legend><div className="row g-3">
-              <div className="col-md-6"><label className="d-block">Speaker name<input className="form-control mt-1" required maxLength={150} value={speakerForm.name} onChange={(event) => setSpeakerForm({ ...speakerForm, name: event.target.value })} /></label></div>
-              <div className="col-md-6"><label className="d-block">Speaker institution (optional)<input className="form-control mt-1" maxLength={200} value={speakerForm.affiliation} onChange={(event) => setSpeakerForm({ ...speakerForm, affiliation: event.target.value })} /></label></div>
-              <div className="col-12"><label className="d-block">Professional biography<textarea className="form-control mt-1" required minLength={30} maxLength={5000} rows={3} value={speakerForm.bio} onChange={(event) => setSpeakerForm({ ...speakerForm, bio: event.target.value })} /></label></div>
-              <div className="col-12"><label className="d-block">Proposed talk title<input className="form-control mt-1" required minLength={10} maxLength={200} value={speakerForm.proposed_title} onChange={(event) => setSpeakerForm({ ...speakerForm, proposed_title: event.target.value })} /></label></div>
-              <div className="col-12"><label className="d-block">Talk summary and learning objectives<textarea className="form-control mt-1" required minLength={100} maxLength={5000} rows={4} value={speakerForm.proposal} onChange={(event) => setSpeakerForm({ ...speakerForm, proposal: event.target.value })} /></label></div>
-              <div className="col-12"><label className="d-flex gap-2"><input type="checkbox" required checked={speakerForm.consent_accepted} onChange={(event) => setSpeakerForm({ ...speakerForm, consent_accepted: event.target.checked })} />I confirm my proposal is accurate and consent to organizer review and publication of my approved speaker profile.</label></div>
-            </div><button className="btn btn-primary mt-3">{speakerSaving ? "Submitting..." : "Submit speaker application"}</button></fieldset></form>}
-          </section>
         {sponsorPackages.length > 0 && (
           <section className="account-panel d-block mt-4 public-conference-section">
             <span className="eyebrow">PARTNERSHIPS</span>
