@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { getApiError } from "@/services/auth";
-import { eventRequestAction } from "@/services/client-planning";
+import { deleteEventQuote, eventRequestAction } from "@/services/client-planning";
 import { RequestActions } from "@/components/ManageClientRequests";
 import { QuotationSummary } from "@/components/ClientRequestDetails";
 
@@ -10,6 +10,17 @@ export default function RequestReviewPanel({ request, onUpdate }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  async function deleteQuote(quoteId) {
+    if (!window.confirm("Delete this quotation version? Accepted or declined quotations are protected.")) return;
+    setSaving(true); setError(""); setNotice("");
+    try {
+      const updated = await deleteEventQuote(request.id, quoteId);
+      onUpdate(updated);
+      setNotice("Quotation deleted.");
+    } catch (failure) { setError(getApiError(failure)); }
+    finally { setSaving(false); }
+  }
 
   async function action(kind, payload) {
     if (kind === "quote" && !window.confirm("Send this quotation version to the client? They must explicitly approve it.")) return false;
@@ -30,6 +41,6 @@ export default function RequestReviewPanel({ request, onUpdate }) {
     {error && <div className="alert alert-danger" role="alert">{error}</div>}
     {notice && <div className="alert alert-success" role="status">{notice}</div>}
     {request.quotes.map((quote) => <QuotationSummary key={quote.id} quote={quote} />)}
-    <RequestActions request={request} saving={saving} onAction={action} includeFinance={false} />
+    <RequestActions request={request} saving={saving} onAction={action} onDeleteQuote={deleteQuote} includeFinance={false} />
   </section>;
 }

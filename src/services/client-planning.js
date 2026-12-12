@@ -15,3 +15,7 @@ export async function submitEventRequest(form) {
 export async function eventRequestAction(id, action, payload, management = true) {
   return (await api.post(`${management ? "/admin" : ""}/event-requests/${encodeURIComponent(id)}/${action}`, payload)).data.data;
 }
+
+export async function deleteEventQuote(requestId, quoteId) {
+  return (await api.delete(`/admin/event-requests/${encodeURIComponent(requestId)}/quotes/${encodeURIComponent(quoteId)}`)).data.data;
+}

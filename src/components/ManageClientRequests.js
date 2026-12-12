@@ -7,7 +7,7 @@ import RequestEventSetup from "@/components/RequestEventSetup";
 import { api } from "@/services/api";
 import { getApiError } from "@/services/auth";
 import { getOrganizations } from "@/services/conferences";
-import { eventRequestAction, formatPlanningMoney, localDateInput, moneyToMinor, quotePayload } from "@/services/client-planning";
+import { deleteEventQuote, eventRequestAction, formatPlanningMoney, localDateInput, moneyToMinor, quotePayload } from "@/services/client-planning";
 import "@/app/client-planning.css";
 
 function QuoteEditor({ request, saving, onSave }) {
@@ -55,7 +55,7 @@ function QuoteEditor({ request, saving, onSave }) {
   </form>;
 }
 
-export function RequestActions({ request, saving, onAction, includeFinance = true }) {
+export function RequestActions({ request, saving, onAction, onDeleteQuote, includeFinance = true }) {
   const [notes, setNotes] = useState(request.review_notes || "");
   const [ledger, setLedger] = useState({ kind: "client_payment", description: "", amount: "", reference: "", notes: "", confirmed: false });
   const accepted = request.quotes.find((quote) => quote.status === "accepted");
@@ -66,6 +66,7 @@ export function RequestActions({ request, saving, onAction, includeFinance = tru
       <h3>Requirements discussion</h3><label className="d-block">Notes shared with the client<textarea className="form-control mt-2" required maxLength={5000} value={notes} disabled={saving} onChange={(event) => setNotes(event.target.value)} /></label><button className="btn btn-outline-secondary mt-3" disabled={saving}>Save review notes</button>
     </form>}
     {["submitted", "reviewing", "changes_requested"].includes(request.status) && <QuoteEditor key={request.quotes[0]?.id || request.id} request={request} saving={saving} onSave={(payload) => onAction("quote", payload)} />}
+    {request.quotes?.some((quote) => ["sent", "superseded"].includes(quote.status)) && <section className="planning-quote-editor"><h3>Delete incorrect quotation</h3><p className="text-secondary">Accepted or declined quotations cannot be deleted.</p>{request.quotes.filter((quote) => ["sent", "superseded"].includes(quote.status)).map((quote) => <button type="button" key={quote.id} className="btn btn-outline-danger me-2 mb-2" disabled={saving} onClick={() => onDeleteQuote?.(quote.id)}>Delete version {quote.version}</button>)}</section>}
     {request.status === "quoted" && <details className="mt-3"><summary>Send a revised quotation</summary><QuoteEditor key={request.quotes[0]?.id || request.id} request={request} saving={saving} onSave={(payload) => onAction("quote", payload)} /></details>}
     {includeFinance && accepted && ["accepted", "planned"].includes(request.status) && <section className="planning-quote-editor"><h3>Client budget & actual costs</h3>
       <div className="planning-summary">
@@ -128,6 +129,16 @@ export default function ManageClientRequestsPage() {
       }).catch((failure) => { if (active) { setError(getApiError(failure)); setLoaded(true); } });
     return () => { active = false; };
   }, [page, status, organizationId, revision]);
+  async function deleteQuote(quoteId) {
+    if (!window.confirm("Delete this quotation version? This cannot be undone and accepted or declined quotations are protected.")) return;
+    setSaving(true); setError(""); setNotice("");
+    try {
+      const updated = await deleteEventQuote(selectedId, quoteId);
+      setRequests((current) => current.map((request) => request.id === updated.id ? updated : request));
+      setNotice("Quotation deleted. The client has been notified.");
+    } catch (failure) { setError(getApiError(failure)); }
+    finally { setSaving(false); }
+  }
   async function action(kind, payload) {
     if (["quote", "convert", "ledger"].includes(kind) && !window.confirm(kind === "convert" ? "Create one private draft event from this client's accepted quotation?" : kind === "quote" ? "Send this quotation version to the client? They must explicitly approve it." : "Record this independently verified client receipt or expense?")) return false;
     setSaving(true); setError(""); setNotice("");
@@ -151,7 +162,7 @@ export default function ManageClientRequestsPage() {
     {lastPage > 1 && <div className="d-flex gap-2 mt-3"><button className="btn btn-outline-secondary" disabled={saving || page === 1} onClick={() => { setPage(page - 1); setSelectedId(""); setLoaded(false); }}>Previous</button><span>Page {page} of {lastPage}</span><button className="btn btn-outline-secondary" disabled={saving || page === lastPage} onClick={() => { setPage(page + 1); setSelectedId(""); setLoaded(false); }}>Next</button></div>}
     {selected && <article className="account-panel d-block mt-4"><ClientRequestDetails request={selected} />
       {selected.quotes.map((quote) => <QuotationSummary key={quote.id} quote={quote} />)}
-      <RequestActions key={selected.id} request={selected} saving={saving} onAction={action} includeFinance={false} />
+      <RequestActions key={selected.id} request={selected} saving={saving} onAction={action} onDeleteQuote={deleteQuote} includeFinance={false} />
     </article>}
   </section></main>;
 }
