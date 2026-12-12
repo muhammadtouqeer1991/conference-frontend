@@ -52,6 +52,11 @@ function formatSessionDate(value, timezone) {
   }).format(new Date(value));
 }
 
+function endTimeIsValid(startsAt, endsAt) {
+  if (!startsAt || !endsAt) return true;
+  return new Date(endsAt).getTime() > new Date(startsAt).getTime();
+}
+
 export default function ProgramPage() {
   const router = useRouter();
   const [organizations, setOrganizations] = useState([]);
@@ -183,6 +188,11 @@ export default function ProgramPage() {
 
   async function handleSaveSession(event) {
     event.preventDefault();
+    if (!endTimeIsValid(sessionForm.starts_at, sessionForm.ends_at)) {
+      setError("The session end time must be after its start time.");
+      setNotice("");
+      return;
+    }
     setError("");
     setNotice("");
     setIsSaving(true);
@@ -410,11 +420,20 @@ export default function ProgramPage() {
                   <div className="admin-form-section"><h3>2. Time &amp; location</h3><p>Keep the session inside the event dates. Rooms and speakers cannot be double-booked.</p></div>
                   <div className="col-md-6">
                     <label className="form-label" htmlFor="session-start">Starts</label>
-                    <input id="session-start" className="form-control" type="datetime-local" required value={sessionForm.starts_at} onChange={(event) => setSessionForm({ ...sessionForm, starts_at: event.target.value })} />
+                    <input id="session-start" className="form-control" type="datetime-local" required value={sessionForm.starts_at} onChange={(event) => {
+                      const startsAt = event.target.value;
+                      setSessionForm((current) => ({
+                        ...current,
+                        starts_at: startsAt,
+                        ends_at: current.ends_at && new Date(current.ends_at).getTime() > new Date(startsAt).getTime()
+                          ? current.ends_at
+                          : startsAt ? toLocalDateTime(new Date(new Date(startsAt).getTime() + 60 * 60 * 1000).toISOString()) : "",
+                      }));
+                    }} />
                   </div>
                   <div className="col-md-6">
                     <label className="form-label" htmlFor="session-end">Ends</label>
-                    <input id="session-end" className="form-control" type="datetime-local" required value={sessionForm.ends_at} onChange={(event) => setSessionForm({ ...sessionForm, ends_at: event.target.value })} />
+                    <input id="session-end" className="form-control" type="datetime-local" required min={sessionForm.starts_at ? toLocalDateTime(new Date(new Date(sessionForm.starts_at).getTime() + 60 * 1000).toISOString()) : undefined} value={sessionForm.ends_at} onChange={(event) => setSessionForm({ ...sessionForm, ends_at: event.target.value })} />
                   </div>
                   <div className="col-12">
                     <small className="text-secondary">Times are entered in your browser&apos;s local timezone and displayed publicly in {selectedConference?.timezone || "UTC"}.</small>
