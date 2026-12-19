@@ -62,6 +62,11 @@ export default function ClientRequestsPage() {
         router.replace("/client-requirement");
         return null;
       }
+      const companyAdmin = Boolean(current?.organizations?.some((organization) => organization.role === "conference-organizer"));
+      if (companyAdmin) {
+        const team = current.organizations.find((organization) => organization.role === "conference-organizer");
+        return api.get("/admin/event-requests", { params: { page, organization_id: team?.id } });
+      }
       return api.get("/event-requests/mine", { params: { page } });
     }).then((response) => {
       if (!active || !response) return;
