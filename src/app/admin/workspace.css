@@ -114,6 +114,14 @@
 .event-management-workspace .event-list-category-row { display: block; }
 .event-management-workspace .event-list-category-row > td { display: block; width: 100%; border: 0; }
 .event-management-workspace .registration-category-panel { position: sticky; left: 0; max-width: calc(100vw - 4rem); }
+ .event-management-workspace .registration-category-panel { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; box-shadow: 0 10px 30px rgba(35,39,47,.06); }
+ .event-management-workspace .registration-category-panel > .d-flex.justify-content-between { border-bottom: 1px solid #eceef2; padding-bottom: 14px; }
+ .event-management-workspace .registration-category-panel .role-tag { background: #fff0e5; color: #a94a14; border: 1px solid #f2cfb4; }
+ .event-management-workspace .registration-category-panel .category-list-table { border: 1px solid #eceef2; border-radius: 10px; overflow: hidden; }
+ .event-management-workspace .registration-category-panel .workspace-inline-form { border: 1px solid #eceef2; border-radius: 12px; background: #fafbfc; padding: 22px; }
+ .event-management-workspace .registration-category-panel .workspace-inline-form h2 { font-size: 18px; margin-bottom: 16px; }
+ .event-management-workspace .registration-category-panel .workspace-inline-form fieldset > .row { row-gap: 14px !important; }
+ .event-management-workspace .registration-category-panel .workspace-inline-form .col-md-6 fieldset { background: #fff; border: 1px solid #eceef2; border-radius: 10px; padding: 14px; }
 .event-management-workspace .event-steps li[aria-current="step"] { border-color: #a94000; color: #a94000; }
 .event-management-workspace .event-steps li[aria-current="step"] span { background: #ff7518; border-color: #ff7518; color: #161616; }
 .super-admin-page-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 5px 0 28px; }
