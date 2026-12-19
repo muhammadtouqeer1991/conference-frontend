@@ -38,6 +38,7 @@ export default function DraftSetupForm({ conference, venues, saving, error, onSa
   return <form className="workspace-inline-form mb-0" onSubmit={submit} noValidate>
     <h2>Step 1: Venue & registration dates</h2>
     <p>Choose a venue and, if needed, when delegates can register. The accepted event dates and quotation remain unchanged.</p>
+    {!venues.length && <div className="alert alert-warning" role="alert">No active venue exists yet. <Link href="/admin/setup">Create a venue and halls</Link> before assigning rooms to sessions.</div>}
     {error && <div className="alert alert-danger" role="alert">{error}</div>}
     <fieldset disabled={saving}>
       <legend className="visually-hidden">Draft event details</legend>
@@ -60,7 +61,7 @@ export default function DraftSetupForm({ conference, venues, saving, error, onSa
       {closeIsPast && <div className="alert alert-warning mt-3" role="alert">
         The current closing time has already passed. Registration will remain hidden until you save a future closing time.
       </div>}
-      <p className="small text-secondary mt-3">Enter registration times in your browser timezone: {timezone}. Saving keeps this event private.</p>
+      <p className="small text-secondary mt-3">Enter registration times in your browser timezone: {timezone}. {conference.status === "draft" ? "Saving keeps this event private." : "Changes apply to this published event."}</p>
       <div className="d-flex flex-wrap gap-2">
         <button className="btn btn-primary" type="submit">{saving ? "Saving..." : "Save and continue to registration categories"}</button>
         <button className="btn btn-outline-secondary" type="button" onClick={setCloseAtEventStart}>Keep open until just before the event starts</button>

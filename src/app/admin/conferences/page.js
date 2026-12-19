@@ -223,7 +223,9 @@ export default function ConferencesPage() {
         : conference;
       setConferences((current) => current.map((item) => item.id === updated.id ? updated : item));
       setDraftSetupId("");
-      setNotice("Draft details saved. Next, add an active registration category and its fee. The event is still private.");
+      setNotice(conference.status === "draft"
+        ? "Draft details saved. Next, add an active registration category and its fee. The event is still private."
+        : "Venue and registration dates updated for the published event.");
       await handleToggleDelegateCategories(updated);
     } catch (failure) {
       setDraftSetupError(getApiError(failure));
@@ -567,6 +569,12 @@ export default function ConferencesPage() {
                                   setDraftSetupError("");
                                   setDraftSetupId(conference.id);
                                 }}>Complete setup</button>}
+                                {conference.status === "published" && canManage && !draftSetupId && <button className="btn btn-sm btn-outline-primary" disabled={isSaving || isSavingDelegateCategory || showForm} onClick={() => {
+                                  setDelegateCategoriesConference(null);
+                                  setIsLoadingDelegateCategories(false);
+                                  setDraftSetupError("");
+                                  setDraftSetupId(conference.id);
+                                }}>Venue &amp; dates</button>}
                                 {conference.status === "draft" && canManage && <button className="btn btn-sm btn-outline-secondary" disabled={isSaving || Boolean(draftSetupId)} onClick={() => handleToggleDelegateCategories(conference)}>
                                   {delegateCategoriesConference?.id === conference.id ? "Close fees" : "Fees & categories"}
                                 </button>}

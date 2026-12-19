@@ -455,7 +455,11 @@ export default function ProgramPage() {
                       <option value="">Not assigned</option>
                       {halls.map((hall) => <option value={hall.id} key={hall.id}>{hall.name}</option>)}
                     </select>
-                    {!halls.length && <small className="d-block mt-1"><Link href="/admin/setup">Add a venue and halls</Link> before assigning rooms.</small>}
+                    {!halls.length && <small className="d-block mt-1">
+                      {!selectedConference?.venue
+                        ? <><Link href="/admin/conferences">Assign a venue to this event</Link> first, then return here to add rooms.</>
+                        : <><Link href="/admin/setup">Add halls to the assigned venue</Link> before assigning rooms.</>}
+                    </small>}
                   </div>
                   <div className="col-md-6">
                     <fieldset className="speaker-picker">
