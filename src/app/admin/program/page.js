@@ -57,6 +57,20 @@ function endTimeIsValid(startsAt, endsAt) {
   return new Date(endsAt).getTime() > new Date(startsAt).getTime();
 }
 
+function roomOverlapLabel(hallId, sessions, startsAt, endsAt) {
+  if (!hallId || !startsAt || !endsAt) return "";
+  const start = new Date(startsAt).getTime();
+  const end = new Date(endsAt).getTime();
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return "";
+  const conflict = sessions.find((session) =>
+    session.status !== "cancelled"
+    && (session.hall_id === hallId || session.hall?.id === hallId)
+    && new Date(session.starts_at).getTime() < end
+    && new Date(session.ends_at).getTime() > start
+  );
+  return conflict ? " — already booked for this time" : "";
+}
+
 export default function ProgramPage() {
   const router = useRouter();
   const [organizations, setOrganizations] = useState([]);
@@ -453,8 +467,12 @@ export default function ProgramPage() {
                     <label className="form-label" htmlFor="session-hall">Room</label>
                     <select id="session-hall" className="form-select" value={sessionForm.hall_id} onChange={(event) => setSessionForm({ ...sessionForm, hall_id: event.target.value })}>
                       <option value="">Not assigned</option>
-                      {halls.map((hall) => <option value={hall.id} key={hall.id}>{hall.name}</option>)}
+                      {halls.map((hall) => {
+                        const overlapLabel = roomOverlapLabel(hall.id, sessions, sessionForm.starts_at, sessionForm.ends_at);
+                        return <option value={hall.id} key={hall.id} disabled={Boolean(overlapLabel)}>{hall.name}{overlapLabel}</option>;
+                      })}
                     </select>
+                    {sessionForm.hall_id && roomOverlapLabel(sessionForm.hall_id, sessions, sessionForm.starts_at, sessionForm.ends_at) && <small className="d-block mt-1 text-danger">This room overlaps another session. Choose another room or move the session to a touching time (the previous session ends, then this session starts).</small>}
                     {!halls.length && <small className="d-block mt-1">
                       {!selectedConference?.venue
                         ? <><Link href="/admin/conferences">Assign a venue to this event</Link> first, then return here to add rooms.</>
