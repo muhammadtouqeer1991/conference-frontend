@@ -18,6 +18,13 @@ export default function DraftSetupForm({ conference, venues, saving, error, onSa
     setForm((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
+  function setCloseAtEventStart() {
+    const start = new Date(conference.starts_at);
+    if (!Number.isFinite(start.getTime())) return;
+    start.setMinutes(start.getMinutes() - 1);
+    update("registration_closes_at", new Date(start.getTime() - start.getTimezoneOffset() * 60000).toISOString().slice(0, 16));
+  }
+  const closeIsPast = form.registration_closes_at && Date.parse(form.registration_closes_at) < Date.now();
   function submit(event) {
     event.preventDefault();
     const validation = validateEventStep({
@@ -50,8 +57,15 @@ export default function DraftSetupForm({ conference, venues, saving, error, onSa
           <small className="text-secondary">{field === "registration_opens_at" ? "Blank: no opening restriction." : "Blank: closes when the event starts."}</small>
         </label>)}
       </div>
+      {closeIsPast && <div className="alert alert-warning mt-3" role="alert">
+        The current closing time has already passed. Registration will remain hidden until you save a future closing time.
+      </div>}
       <p className="small text-secondary mt-3">Enter registration times in your browser timezone: {timezone}. Saving keeps this event private.</p>
-      <div className="d-flex flex-wrap gap-2"><button className="btn btn-primary" type="submit">{saving ? "Saving..." : "Save and continue to registration categories"}</button><button className="btn btn-outline-secondary" type="button" onClick={onCancel}>Cancel</button></div>
+      <div className="d-flex flex-wrap gap-2">
+        <button className="btn btn-primary" type="submit">{saving ? "Saving..." : "Save and continue to registration categories"}</button>
+        <button className="btn btn-outline-secondary" type="button" onClick={setCloseAtEventStart}>Keep open until just before the event starts</button>
+        <button className="btn btn-outline-secondary" type="button" onClick={onCancel}>Cancel</button>
+      </div>
     </fieldset>
   </form>;
 }
