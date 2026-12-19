@@ -37,6 +37,14 @@ function toApiDate(value) {
   return value ? new Date(value).toISOString() : null;
 }
 
+function deadlineBeforeEventStart(startsAt) {
+  if (!startsAt) return "";
+  const start = new Date(startsAt);
+  if (!Number.isFinite(start.getTime())) return "";
+  start.setMinutes(start.getMinutes() - 1);
+  return new Date(start.getTime() - start.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
 export default function SponsorsAdminPage() {
   const router = useRouter();
   const [organizations, setOrganizations] = useState([]);
@@ -160,6 +168,15 @@ export default function SponsorsAdminPage() {
 
   async function handleSave(event) {
     event.preventDefault();
+    if (form.application_closes_at && selectedConference?.starts_at) {
+      const closesAt = new Date(form.application_closes_at).getTime();
+      const conferenceStartsAt = new Date(selectedConference.starts_at).getTime();
+      if (Number.isFinite(closesAt) && Number.isFinite(conferenceStartsAt) && closesAt >= conferenceStartsAt) {
+        setError("The sponsor application deadline must be before the conference starts.");
+        setNotice("");
+        return;
+      }
+    }
     setIsSaving(true);
     setError("");
     setNotice("");
@@ -322,7 +339,7 @@ export default function SponsorsAdminPage() {
                   <label className="form-label" htmlFor="package-description">Package benefits and details</label>
                   <textarea id="package-description" className="form-control" rows={3} required maxLength={3000} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
                 </div>
-                <div className="admin-form-section"><h3>2. Fee, availability &amp; deadline</h3><p>Enter the full fee, not cents. Deadlines use your browser timezone and must be no later than the event starts.</p></div>
+                <div className="admin-form-section"><h3>2. Fee, availability &amp; deadline</h3><p>Enter the full fee, not cents. Deadlines use your browser timezone and must be before the event starts{selectedConference?.starts_at ? ` (${new Date(selectedConference.starts_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: selectedConference.timezone })} ${selectedConference.timezone})` : ""}. Leave blank for no deadline.</p></div>
                 <div className="col-md-4">
                   <label className="form-label" htmlFor="package-fee">Fee ({selectedConference?.currency || "USD"})</label>
                   <input id="package-fee" className="form-control" type="number" min="0" step="0.01" required value={form.fee} onChange={(event) => setForm({ ...form, fee: event.target.value })} />
@@ -334,6 +351,7 @@ export default function SponsorsAdminPage() {
                 <div className="col-md-4">
                   <label className="form-label" htmlFor="package-deadline">Application deadline</label>
                   <input id="package-deadline" className="form-control" type="datetime-local" value={form.application_closes_at} onChange={(event) => setForm({ ...form, application_closes_at: event.target.value })} />
+                  {selectedConference?.starts_at && <button className="btn btn-sm btn-outline-secondary mt-2" type="button" onClick={() => setForm({ ...form, application_closes_at: deadlineBeforeEventStart(selectedConference.starts_at) })}>Close one minute before event starts</button>}
                 </div>
                 <div className="col-12 form-check ms-2">
                   <input id="package-active" className="form-check-input" type="checkbox" checked={form.is_active} onChange={(event) => setForm({ ...form, is_active: event.target.checked })} />
