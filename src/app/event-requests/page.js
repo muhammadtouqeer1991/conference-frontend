@@ -175,7 +175,6 @@ export default function ClientRequestsPage() {
           {selected.quotes.map((quote) => <QuotationSummary key={quote.id} quote={quote} />)}
           {companyAdmin && <RequestActions request={selected} saving={saving} onAction={companyAction} onDeleteQuote={(quoteId) => deleteQuote(selected, selected.quotes.find((quote) => quote.id === quoteId))} includeFinance={false} />}
           {companyAdmin && ["submitted", "reviewing", "changes_requested", "quoted", "declined"].includes(selected.status) && <section className="planning-quote-editor"><h3>Delete event request</h3><p className="text-secondary">Accepted or planned requests cannot be deleted.</p><button type="button" className="btn btn-outline-danger" disabled={saving} onClick={() => deleteRequest(selected)}>Delete request</button></section>}
-          {companyAdmin && <RequestActions request={selected} saving={saving} onAction={companyAction} onDeleteQuote={(quoteId) => deleteQuote(selected, selected.quotes.find((quote) => quote.id === quoteId))} includeFinance={false} />}
           {selected.status === "quoted" && selected.quotes[0]?.status === "sent" && (new Date(selected.quotes[0].expires_at) > new Date()
             ? <ClientResponseForm key={selected.quotes[0].id} request={selected} saving={saving} onRespond={respond} />
             : <p className="alert alert-warning">This quotation has expired. Contact the event team for an updated quotation.</p>)}
